@@ -417,6 +417,33 @@
             50% { opacity: 0.5; }
             100% { opacity: 1; }
         }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .button-group button {
+            flex: 1;
+        }
+        
+        .label-with-button {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+        
+        .small-button {
+            padding: 4px 8px;
+            font-size: 0.9em;
+            background-color: #6c757d;
+        }
+        
+        .small-button:hover {
+            background-color: #5a6268;
+        }
     </style>
 </head>
 <body>
@@ -530,7 +557,10 @@
                 <div class="two-column">
                     <div class="column">
                         <div class="form-group">
-                            <label for="send-data">傳送資料:</label>
+                            <div class="label-with-button">
+                                <label for="send-data">傳送資料:</label>
+                                <button id="clear-send-btn" class="small-button">清除</button>
+                            </div>
                             <div class="format-selector">
                                 <label>
                                     <input type="radio" name="send-format" value="ascii" checked> ASCII
@@ -546,7 +576,10 @@
                     
                     <div class="column">
                         <div class="form-group">
-                            <label for="received-data">接收資料:</label>
+                            <div class="label-with-button">
+                                <label for="received-data">接收資料:</label>
+                                <button id="clear-receive-btn" class="small-button">清除</button>
+                            </div>
                             <div class="format-selector">
                                 <label>
                                     <input type="radio" name="receive-format" value="ascii" checked> ASCII
@@ -640,6 +673,20 @@
         const dataFormatRadios = document.getElementsByName('data-format');
         const scanBtn = document.getElementById('scan-btn');
         const deviceList = document.getElementById('device-list');
+        
+        // Add clear buttons functionality
+        const clearSendBtn = document.getElementById('clear-send-btn');
+        const clearReceiveBtn = document.getElementById('clear-receive-btn');
+        
+        clearSendBtn.addEventListener('click', () => {
+            sendDataInput.value = '';
+            log('已清除傳送資料');
+        });
+        
+        clearReceiveBtn.addEventListener('click', () => {
+            receivedDataOutput.value = '';
+            log('已清除接收資料');
+        });
         
         // Command type toggle
         customCommandsRadio.addEventListener('change', () => {
@@ -1029,10 +1076,13 @@
             const decoder = new TextDecoder('utf-8');
             const decodedValue = decoder.decode(value);
             
-            // Get hex representation
+            // Get hex representation with commas
             let hexValue = '';
             for (let i = 0; i < value.byteLength; i++) {
                 hexValue += value.getUint8(i).toString(16).padStart(2, '0').toUpperCase();
+                if (i < value.byteLength - 1) {
+                    hexValue += ',';
+                }
             }
             
             const timestamp = new Date().toISOString();
