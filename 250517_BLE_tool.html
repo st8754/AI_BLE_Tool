@@ -505,7 +505,7 @@
 </div>
     
     <div class="csv-info">
-        CSV 格式: 名稱, 要傳送的data
+        CSV 格式: 名稱, 長度(16進制), Data(16進制，每個 byte 用逗號分隔)
     </div>
 </div>
                     
@@ -589,8 +589,8 @@
         
         // Default commands
         const defaultCommands = [
-            { name: '開啟工程模式', data: '500050' },
-            { name: '關閉工程模式', data: '500151' }
+            { name: '開啟工程模式', length: '03', data: '50,00,50' },
+            { name: '關閉工程模式', length: '03', data: '50,01,51' }
         ];
         
         // DOM Elements
@@ -684,22 +684,32 @@
                 if (!line) continue;
                 
                 const parts = line.split(',');
-                if (parts.length < 2) {
-                    log(`警告: 第 ${i+1} 行格式不正確，需要至少2個欄位`);
+                if (parts.length < 3) {
+                    log(`警告: 第 ${i+1} 行格式不正確，需要至少3個欄位 (名稱,長度,資料)`);
                     continue;
                 }
                 
                 const name = parts[0].trim();
-                const data = parts[1].trim();
+                const length = parts[1].trim();
+                const data = parts.slice(2).join(',').trim();
+                
+                // Validate hex length format
+                if (!/^[0-9A-Fa-f]{2}$/.test(length)) {
+                    log(`警告: 第 ${i+1} 行的長度格式不正確，應為兩位16進制數字`);
+                    continue;
+                }
                 
                 // Validate hex data format
-                if (!/^[0-9A-Fa-f]+$/.test(data)) {
-                    log(`警告: 第 ${i+1} 行的十六進制資料格式不正確，已跳過`);
+                const dataBytes = data.split(',');
+                const isValidData = dataBytes.every(byte => /^[0-9A-Fa-f]{2}$/.test(byte.trim()));
+                if (!isValidData) {
+                    log(`警告: 第 ${i+1} 行的資料格式不正確，每個位元組應為兩位16進制數字，用逗號分隔`);
                     continue;
                 }
                 
                 commandList.push({
                     name: name,
+                    length: length,
                     data: data
                 });
             }
@@ -723,7 +733,7 @@
             commandList.forEach((command, index) => {
                 const item = document.createElement('div');
                 item.classList.add('command-item');
-                item.textContent = `${command.name} (資料: ${command.data})`;
+                item.textContent = `${command.name} (長度: ${command.length}, 資料: ${command.data})`;
                 item.dataset.index = index;
                 
                 item.addEventListener('click', () => {
@@ -743,17 +753,17 @@
             
             try {
                 // Convert hex string to ArrayBuffer
-                const hexString = command.data;
-                const bytes = new Uint8Array(hexString.length / 2);
+                const dataBytes = command.data.split(',');
+                const bytes = new Uint8Array(dataBytes.length);
                 
-                for (let i = 0; i < hexString.length; i += 2) {
-                    bytes[i/2] = parseInt(hexString.substr(i, 2), 16);
+                for (let i = 0; i < dataBytes.length; i++) {
+                    bytes[i] = parseInt(dataBytes[i].trim(), 16);
                 }
                 
                 txCharacteristic.writeValue(bytes)
                     .then(() => {
-                        log(`已傳送指令: ${command.name} (資料: ${command.data})`);
-                        sendDataInput.value += `已傳送指令: ${command.name} (資料: ${command.data})\n`;
+                        log(`已傳送指令: ${command.name} (長度: ${command.length}, 資料: ${command.data})`);
+                        sendDataInput.value += `已傳送指令: ${command.name} (長度: ${command.length}, 資料: ${command.data})\n`;
                         sendDataInput.scrollTop = sendDataInput.scrollHeight;
                     })
                     .catch(error => {
@@ -767,8 +777,8 @@
         // Download template CSV
         downloadTemplateBtn.addEventListener('click', () => {
             const templateContent = 
-                '開啟工程模式,500050\n' +
-                '關閉工程模式,500151';
+                '開啟工程模式,03,50,00,50\n' +
+                '關閉工程模式,03,50,01,51';
             
             const blob = new Blob([templateContent], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
