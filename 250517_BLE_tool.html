@@ -615,6 +615,34 @@
                     <button id="stop-collection-btn" disabled>停止數據蒐集</button>
                     <button id="download-btn" disabled>下載 CSV</button>
                 </div>
+
+                <div class="form-group">
+                    <label>數據顯示方式:</label>
+                    <div class="format-selector">
+                        <label>
+                            <input type="radio" name="display-format" value="ascii" checked> 原始資料轉 ASCII
+                        </label>
+                        <label>
+                            <input type="radio" name="display-format" value="hex"> 原始資料 all Hex
+                        </label>
+                        <label>
+                            <input type="radio" name="display-format" value="custom"> 自定義欄位設定
+                        </label>
+                    </div>
+                </div>
+
+                <div id="field-settings" style="display: none;">
+                    <div class="form-group">
+                        <label>欄位設定:</label>
+                        <div class="file-input-container">
+                            <input type="file" id="field-settings-file" accept=".csv">
+                            <span class="file-name" id="field-settings-file-name">未選擇任何檔案</span>
+                        </div>
+                        <div class="csv-info">
+                            CSV 格式: 欄位名稱, 起始位元組, 長度
+                        </div>
+                    </div>
+                </div>
                 
                 <div class="form-group">
                     <label>已收集的數據預覽:</label>
@@ -635,6 +663,7 @@
         let collectedData = [];
         let commandList = [];
         let isScanning = false;
+        let fieldSettings = [];  // 新增：用於存儲欄位設定
         
         // Default commands
         const defaultCommands = [
@@ -673,6 +702,9 @@
         const dataFormatRadios = document.getElementsByName('data-format');
         const scanBtn = document.getElementById('scan-btn');
         const deviceList = document.getElementById('device-list');
+        const fieldSettingsDiv = document.getElementById('field-settings');
+        const fieldSettingsFile = document.getElementById('field-settings-file');
+        const fieldSettingsFileName = document.getElementById('field-settings-file-name');
         
         // Add clear buttons functionality
         const clearSendBtn = document.getElementById('clear-send-btn');
@@ -1279,40 +1311,87 @@
         function updateDataPreview() {
             dataPreview.innerHTML = '';
             
-            // Create header row
+            // 獲取選擇的顯示方式
+            let selectedFormat = 'ascii';
+            for (const radio of displayFormatRadios) {
+                if (radio.checked) {
+                    selectedFormat = radio.value;
+                    break;
+                }
+            }
+            
+            // 創建表頭
             const headerRow = document.createElement('div');
             headerRow.classList.add('data-row');
             
             const timestampHeader = document.createElement('div');
             timestampHeader.classList.add('data-cell');
             timestampHeader.textContent = '時間戳記';
-            
-            const dataHeader = document.createElement('div');
-            dataHeader.classList.add('data-cell');
-            dataHeader.textContent = '資料';
-            
             headerRow.appendChild(timestampHeader);
-            headerRow.appendChild(dataHeader);
+            
+            if (selectedFormat === 'custom' && fieldSettings.length > 0) {
+                // 添加自定義欄位表頭
+                fieldSettings.forEach(setting => {
+                    const header = document.createElement('div');
+                    header.classList.add('data-cell');
+                    header.textContent = setting.name;
+                    headerRow.appendChild(header);
+                });
+            } else {
+                // 添加原始資料表頭
+                const dataHeader = document.createElement('div');
+                dataHeader.classList.add('data-cell');
+                dataHeader.textContent = '資料';
+                headerRow.appendChild(dataHeader);
+            }
+            
             dataPreview.appendChild(headerRow);
             
-            // Show last 5 entries
+            // 顯示最後5筆資料
             const startIndex = Math.max(0, collectedData.length - 5);
             for (let i = startIndex; i < collectedData.length; i++) {
                 const entry = collectedData[i];
-                
                 const row = document.createElement('div');
                 row.classList.add('data-row');
                 
+                // 添加時間戳記
                 const timestampCell = document.createElement('div');
                 timestampCell.classList.add('data-cell');
                 timestampCell.textContent = entry.timestamp;
-                
-                const dataCell = document.createElement('div');
-                dataCell.classList.add('data-cell');
-                dataCell.textContent = entry.data;
-                
                 row.appendChild(timestampCell);
-                row.appendChild(dataCell);
+                
+                if (selectedFormat === 'custom' && fieldSettings.length > 0) {
+                    // 處理自定義欄位
+                    const hexBytes = entry.data.split('|')[1].trim().split(',');
+                    fieldSettings.forEach(setting => {
+                        const cell = document.createElement('div');
+                        cell.classList.add('data-cell');
+                        
+                        // 計算欄位值
+                        let value = 0;
+                        for (let j = 0; j < setting.length; j++) {
+                            const byteIndex = setting.startByte + j;
+                            if (byteIndex < hexBytes.length) {
+                                const byteValue = parseInt(hexBytes[byteIndex], 16);
+                                value = (value << 8) + byteValue;
+                            }
+                        }
+                        
+                        cell.textContent = value.toString(16).toUpperCase();
+                        row.appendChild(cell);
+                    });
+                } else {
+                    // 處理原始資料
+                    const dataCell = document.createElement('div');
+                    dataCell.classList.add('data-cell');
+                    if (selectedFormat === 'ascii') {
+                        dataCell.textContent = entry.data.split('|')[0].trim();
+                    } else {
+                        dataCell.textContent = entry.data.split('|')[1].trim();
+                    }
+                    row.appendChild(dataCell);
+                }
+                
                 dataPreview.appendChild(row);
             }
         }
@@ -1454,6 +1533,71 @@
         
         // Call initialize when the page loads
         initialize();
+        
+        // 新增：處理數據顯示方式選擇
+        const displayFormatRadios = document.getElementsByName('display-format');
+        displayFormatRadios.forEach(radio => {
+            radio.addEventListener('change', () => {
+                if (radio.value === 'custom') {
+                    fieldSettingsDiv.style.display = 'block';
+                } else {
+                    fieldSettingsDiv.style.display = 'none';
+                }
+                updateDataPreview();  // 更新數據預覽
+            });
+        });
+        
+        // 新增：處理欄位設定檔案
+        fieldSettingsFile.addEventListener('change', () => {
+            const file = fieldSettingsFile.files[0];
+            if (!file) {
+                fieldSettingsFileName.textContent = '未選擇任何檔案';
+                return;
+            }
+            
+            fieldSettingsFileName.textContent = file.name;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                parseFieldSettings(e.target.result);
+            };
+            reader.readAsText(file);
+        });
+        
+        // 新增：解析欄位設定
+        function parseFieldSettings(csvContent) {
+            fieldSettings = [];
+            const lines = csvContent.split('\n');
+            
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+                
+                const parts = line.split(',');
+                if (parts.length !== 3) {
+                    log(`警告: 第 ${i+1} 行格式不正確，需要3個欄位 (欄位名稱,起始位元組,長度)`);
+                    continue;
+                }
+                
+                const name = parts[0].trim();
+                const startByte = parseInt(parts[1].trim());
+                const length = parseInt(parts[2].trim());
+                
+                if (isNaN(startByte) || isNaN(length)) {
+                    log(`警告: 第 ${i+1} 行的起始位元組或長度不是有效的數字`);
+                    continue;
+                }
+                
+                fieldSettings.push({
+                    name: name,
+                    startByte: startByte,
+                    length: length
+                });
+            }
+            
+            log(`已載入 ${fieldSettings.length} 個欄位設定`);
+            updateDataPreview();
+        }
     </script>
 </body>
 </html>
