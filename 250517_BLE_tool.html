@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BLE Web API Tool</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        header {
+            background-color: #4a6cf7;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .tabs {
+            display: flex;
+            background-color: #f0f0f0;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .tab {
+            padding: 15px 20px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            flex: 1;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .tab:hover {
+            background-color: #e0e0e0;
+        }
+        
+        .tab.active {
+            background-color: #fff;
+            border-bottom: 3px solid #4a6cf7;
+        }
+        
+        .content {
+            padding: 20px;
+        }
+        
+        .page {
+            display: none;
+        }
+        
+        .page.active {
+            display: block;
+        }
+        
+        button {
+            background-color: #4a6cf7;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #3a5ce5;
+        }
+        
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        
+        .status {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 4px;
+            background-color: #f0f0f0;
+        }
+        
+        .connected {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .disconnected {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        textarea {
+            width: 100%;
+            height: 150px;
+            margin: 10px 0;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            resize: vertical;
+        }
+        
+        .log-container {
+            height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin: 10px 0;
+            background-color: #f9f9f9;
+            border-radius: 4px;
+        }
+        
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 5px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .log-time {
+            color: #666;
+            font-size: 0.8em;
+        }
+        
+        .data-controls {
+            margin: 20px 0;
+        }
+        
+        .data-status {
+            margin: 10px 0;
+            font-weight: bold;
+        }
+        
+        .collecting {
+            color: #155724;
+        }
+        
+        .not-collecting {
+            color: #721c24;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        .data-row {
+            display: flex;
+            margin-bottom: 10px;
+        }
+        
+        .data-cell {
+            flex: 1;
+            padding: 5px;
+            border: 1px solid #ddd;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>BLE Web API Tool</h1>
+        </header>
+        
+        <div class="tabs">
+            <div class="tab active" data-tab="connection">連線與資料傳輸</div>
+            <div class="tab" data-tab="logs">紀錄 Log</div>
+            <div class="tab" data-tab="data">數據蒐集</div>
+        </div>
+        
+        <div class="content">
+            <!-- Page 1: Connection and Data Transfer -->
+            <div class="page active" id="connection">
+                <h2>BLE 連線與資料傳輸</h2>
+                
+                <div class="status disconnected" id="connection-status">
+                    狀態: 未連線
+                </div>
+                
+                <div class="form-group">
+                    <label for="service-uuid">Service UUID:</label>
+                    <input type="text" id="service-uuid" placeholder="例如: 0000xxxx-0000-1000-8000-00805f9b34fb">
+                </div>
+                
+                <div class="form-group">
+                    <label for="characteristic-uuid">Characteristic UUID:</label>
+                    <input type="text" id="characteristic-uuid" placeholder="例如: 0000xxxx-0000-1000-8000-00805f9b34fb">
+                </div>
+                
+                <button id="connect-btn">連線</button>
+                <button id="disconnect-btn" disabled>斷線</button>
+                
+                <div class="form-group">
+                    <label for="send-data">傳送資料:</label>
+                    <textarea id="send-data" placeholder="輸入要傳送的資料"></textarea>
+                    <button id="send-btn" disabled>傳送</button>
+                </div>
+                
+                <div class="form-group">
+                    <label for="received-data">接收資料:</label>
+                    <textarea id="received-data" readonly></textarea>
+                </div>
+            </div>
+            
+            <!-- Page 2: Logs -->
+            <div class="page" id="logs">
+                <h2>紀錄 Log</h2>
+                <div class="log-container" id="log-container"></div>
+                <button id="clear-logs-btn">清除 Log</button>
+            </div>
+            
+            <!-- Page 3: Data Collection -->
+            <div class="page" id="data">
+                <h2>數據蒐集</h2>
+                
+                <div class="data-status not-collecting" id="collection-status">
+                    狀態: 未收集數據
+                </div>
+                
+                <div class="data-controls">
+                    <button id="start-collection-btn" disabled>開始數據蒐集</button>
+                    <button id="stop-collection-btn" disabled>停止數據蒐集</button>
+                    <button id="download-btn" disabled>下載 CSV</button>
+                </div>
+                
+                <div class="form-group">
+                    <label>已收集的數據預覽:</label>
+                    <div id="data-preview"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let bluetoothDevice = null;
+        let gattServer = null;
+        let bluetoothCharacteristic = null;
+        let isConnected = false;
+        let isCollectingData = false;
+        let collectedData = [];
+        
+        // DOM Elements
+        const connectBtn = document.getElementById('connect-btn');
+        const disconnectBtn = document.getElementById('disconnect-btn');
+        const sendBtn = document.getElementById('send-btn');
+        const sendDataInput = document.getElementById('send-data');
+        const receivedDataOutput = document.getElementById('received-data');
+        const connectionStatus = document.getElementById('connection-status');
+        const logContainer = document.getElementById('log-container');
+        const clearLogsBtn = document.getElementById('clear-logs-btn');
+        const startCollectionBtn = document.getElementById('start-collection-btn');
+        const stopCollectionBtn = document.getElementById('stop-collection-btn');
+        const downloadBtn = document.getElementById('download-btn');
+        const collectionStatus = document.getElementById('collection-status');
+        const dataPreview = document.getElementById('data-preview');
+        const serviceUuidInput = document.getElementById('service-uuid');
+        const characteristicUuidInput = document.getElementById('characteristic-uuid');
+        
+        // Tab navigation
+        const tabs = document.querySelectorAll('.tab');
+        const pages = document.querySelectorAll('.page');
+        
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const tabId = tab.getAttribute('data-tab');
+                
+                // Update active tab
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                
+                // Show corresponding page
+                pages.forEach(page => {
+                    page.classList.remove('active');
+                    if (page.id === tabId) {
+                        page.classList.add('active');
+                    }
+                });
+            });
+        });
+        
+        // Check if Web Bluetooth API is supported
+        if (!navigator.bluetooth) {
+            log('錯誤: 您的瀏覽器不支援 Web Bluetooth API。請使用 Chrome、Edge 或 Opera。');
+            connectBtn.disabled = true;
+        }
+        
+        // Connect to BLE device
+        connectBtn.addEventListener('click', async () => {
+            try {
+                log('正在尋找 BLE 裝置...');
+                
+                const serviceUuid = serviceUuidInput.value.trim() || null;
+                const characteristicUuid = characteristicUuidInput.value.trim() || null;
+                
+                // Request device with optional filters
+                const options = {
+                    acceptAllDevices: true
+                };
+                
+                if (serviceUuid) {
+                    options.acceptAllDevices = false;
+                    options.filters = [{
+                        services: [serviceUuid]
+                    }];
+                }
+                
+                bluetoothDevice = await navigator.bluetooth.requestDevice(options);
+                
+                log(`已選擇裝置: ${bluetoothDevice.name || '未命名裝置'}`);
+                
+                bluetoothDevice.addEventListener('gattserverdisconnected', onDisconnected);
+                
+                log('正在連線到 GATT 伺服器...');
+                gattServer = await bluetoothDevice.gatt.connect();
+                
+                // If service UUID is provided, connect to that service
+                if (serviceUuid) {
+                    log(`正在連線到服務 (${serviceUuid})...`);
+                    const service = await gattServer.getPrimaryService(serviceUuid);
+                    
+                    if (characteristicUuid) {
+                        log(`正在連線到特徵 (${characteristicUuid})...`);
+                        bluetoothCharacteristic = await service.getCharacteristic(characteristicUuid);
+                        
+                        // Start notifications if characteristic supports it
+                        if (bluetoothCharacteristic.properties.notify) {
+                            await bluetoothCharacteristic.startNotifications();
+                            bluetoothCharacteristic.addEventListener('characteristicvaluechanged', handleCharacteristicValueChanged);
+                            log('已啟用通知');
+                        }
+                    }
+                }
+                
+                isConnected = true;
+                updateConnectionStatus();
+                log('已成功連線到 BLE 裝置');
+                
+            } catch (error) {
+                log(`錯誤: ${error}`);
+            }
+        });
+        
+        // Disconnect from BLE device
+        disconnectBtn.addEventListener('click', () => {
+            if (gattServer && bluetoothDevice) {
+                if (bluetoothCharacteristic && bluetoothCharacteristic.properties.notify) {
+                    bluetoothCharacteristic.stopNotifications()
+                        .then(() => {
+                            bluetoothCharacteristic.removeEventListener('characteristicvaluechanged', handleCharacteristicValueChanged);
+                        })
+                        .catch(error => log(`停止通知時發生錯誤: ${error}`));
+                }
+                
+                if (bluetoothDevice.gatt.connected) {
+                    bluetoothDevice.gatt.disconnect();
+                    log('已斷開連線');
+                }
+                
+                isConnected = false;
+                updateConnectionStatus();
+            }
+        });
+        
+        // Send data to BLE device
+        sendBtn.addEventListener('click', async () => {
+            if (!isConnected || !bluetoothCharacteristic) {
+                log('錯誤: 未連線到 BLE 裝置或特徵');
+                return;
+            }
+            
+            const data = sendDataInput.value;
+            if (!data) {
+                log('錯誤: 請輸入要傳送的資料');
+                return;
+            }
+            
+            try {
+                // Convert string to ArrayBuffer
+                const encoder = new TextEncoder();
+                const dataArrayBuffer = encoder.encode(data);
+                
+                await bluetoothCharacteristic.writeValue(dataArrayBuffer);
+                log(`已傳送資料: ${data}`);
+            } catch (error) {
+                log(`傳送資料時發生錯誤: ${error}`);
+            }
+        });
+        
+        // Handle received data
+        function handleCharacteristicValueChanged(event) {
+            const value = event.target.value;
+            const decoder = new TextDecoder('utf-8');
+            const decodedValue = decoder.decode(value);
+            
+            const timestamp = new Date().toISOString();
+            const receivedText = `${decodedValue}`;
+            
+            // Update received data textarea
+            receivedDataOutput.value += receivedText + '\n';
+            receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
+            
+            // Log the received data
+            log(`已接收資料: ${decodedValue}`);
+            
+            // If collecting data, add to collection
+            if (isCollectingData) {
+                collectedData.push({
+                    timestamp: timestamp,
+                    data: decodedValue
+                });
+                updateDataPreview();
+            }
+        }
+        
+        // Handle disconnection
+        function onDisconnected() {
+            isConnected = false;
+            updateConnectionStatus();
+            log('裝置已斷開連線');
+            
+            // Stop data collection if it's running
+            if (isCollectingData) {
+                stopDataCollection();
+            }
+        }
+        
+        // Update connection status UI
+        function updateConnectionStatus() {
+            if (isConnected) {
+                connectionStatus.textContent = '狀態: 已連線';
+                connectionStatus.classList.remove('disconnected');
+                connectionStatus.classList.add('connected');
+                
+                connectBtn.disabled = true;
+                disconnectBtn.disabled = false;
+                sendBtn.disabled = false;
+                startCollectionBtn.disabled = false;
+            } else {
+                connectionStatus.textContent = '狀態: 未連線';
+                connectionStatus.classList.remove('connected');
+                connectionStatus.classList.add('disconnected');
+                
+                connectBtn.disabled = false;
+                disconnectBtn.disabled = true;
+                sendBtn.disabled = true;
+                startCollectionBtn.disabled = true;
+                stopCollectionBtn.disabled = true;
+            }
+        }
+        
+        // Log function
+        function log(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.classList.add('log-entry');
+            
+            const timeSpan = document.createElement('span');
+            timeSpan.classList.add('log-time');
+            timeSpan.textContent = `[${timestamp}] `;
+            
+            const messageSpan = document.createElement('span');
+            messageSpan.textContent = message;
+            
+            logEntry.appendChild(timeSpan);
+            logEntry.appendChild(messageSpan);
+            
+            logContainer.appendChild(logEntry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+        
+        // Clear logs
+        clearLogsBtn.addEventListener('click', () => {
+            logContainer.innerHTML = '';
+            log('已清除所有 Log');
+        });
+        
+        // Start data collection
+        startCollectionBtn.addEventListener('click', () => {
+            if (!isConnected) {
+                log('錯誤: 請先連線到 BLE 裝置');
+                return;
+            }
+            
+            isCollectingData = true;
+            collectedData = [];
+            updateCollectionStatus();
+            log('已開始數據蒐集');
+        });
+        
+        // Stop data collection
+        stopCollectionBtn.addEventListener('click', () => {
+            stopDataCollection();
+        });
+        
+        function stopDataCollection() {
+            if (isCollectingData) {
+                isCollectingData = false;
+                updateCollectionStatus();
+                log(`已停止數據蒐集，共收集 ${collectedData.length} 筆資料`);
+                
+                if (collectedData.length > 0) {
+                    downloadBtn.disabled = false;
+                }
+            }
+        }
+        
+        // Update collection status UI
+        function updateCollectionStatus() {
+            if (isCollectingData) {
+                collectionStatus.textContent = '狀態: 正在收集數據';
+                collectionStatus.classList.remove('not-collecting');
+                collectionStatus.classList.add('collecting');
+                
+                startCollectionBtn.disabled = true;
+                stopCollectionBtn.disabled = false;
+                downloadBtn.disabled = true;
+            } else {
+                collectionStatus.textContent = '狀態: 未收集數據';
+                collectionStatus.classList.remove('collecting');
+                collectionStatus.classList.add('not-collecting');
+                
+                startCollectionBtn.disabled = !isConnected;
+                stopCollectionBtn.disabled = true;
+                downloadBtn.disabled = collectedData.length === 0;
+            }
+        }
+        
+        // Update data preview
+        function updateDataPreview() {
+            dataPreview.innerHTML = '';
+            
+            // Create header row
+            const headerRow = document.createElement('div');
+            headerRow.classList.add('data-row');
+            
+            const timestampHeader = document.createElement('div');
+            timestampHeader.classList.add('data-cell');
+            timestampHeader.textContent = '時間戳記';
+            
+            const dataHeader = document.createElement('div');
+            dataHeader.classList.add('data-cell');
+            dataHeader.textContent = '資料';
+            
+            headerRow.appendChild(timestampHeader);
+            headerRow.appendChild(dataHeader);
+            dataPreview.appendChild(headerRow);
+            
+            // Show last 5 entries
+            const startIndex = Math.max(0, collectedData.length - 5);
+            for (let i = startIndex; i < collectedData.length; i++) {
+                const entry = collectedData[i];
+                
+                const row = document.createElement('div');
+                row.classList.add('data-row');
+                
+                const timestampCell = document.createElement('div');
+                timestampCell.classList.add('data-cell');
+                timestampCell.textContent = entry.timestamp;
+                
+                const dataCell = document.createElement('div');
+                dataCell.classList.add('data-cell');
+                dataCell.textContent = entry.data;
+                
+                row.appendChild(timestampCell);
+                row.appendChild(dataCell);
+                dataPreview.appendChild(row);
+            }
+        }
+        
+        // Download CSV
+        downloadBtn.addEventListener('click', () => {
+            if (collectedData.length === 0) {
+                log('錯誤: 沒有可下載的數據');
+                return;
+            }
+            
+            // Create CSV content
+            let csvContent = 'timestamp,data\n';
+            
+            collectedData.forEach(entry => {
+                // Escape commas and quotes in the data
+                const escapedData = entry.data.replace(/"/g, '""');
+                csvContent += `${entry.timestamp},"${escapedData}"\n`;
+            });
+            
+            // Create a Blob and download link
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            
+            link.setAttribute('href', url);
+            link.setAttribute('download', `ble_data_${new Date().toISOString().replace(/:/g, '-')}.csv`);
+            link.style.visibility = 'hidden';
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            log('已下載 CSV 檔案');
+        });
+        
+        // Initialize
+        log('BLE Web API 工具已啟動');
+        updateConnectionStatus();
+        updateCollectionStatus();
+    </script>
+</body>
+</html>
