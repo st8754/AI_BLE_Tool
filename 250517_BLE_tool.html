@@ -18,7 +18,7 @@
         }
         
         .container {
-            max-width: 800px;
+            max-width: 1000px;
             margin: 0 auto;
             background-color: #fff;
             border-radius: 8px;
@@ -214,6 +214,74 @@
         .advanced-toggle.open .advanced-toggle-icon {
             transform: rotate(90deg);
         }
+        
+        .two-column {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .column {
+            flex: 1;
+        }
+        
+        .command-settings {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: #f9f9f9;
+        }
+        
+        .command-option {
+            margin: 10px 0;
+        }
+        
+        .radio-group {
+            margin: 10px 0;
+        }
+        
+        .radio-label {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+        
+        .radio-label input {
+            width: auto;
+            margin-right: 10px;
+        }
+        
+        .command-list {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin: 10px 0;
+            padding: 10px;
+            background-color: #fff;
+        }
+        
+        .command-item {
+            padding: 8px;
+            margin-bottom: 5px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+        }
+        
+        .command-item:hover {
+            background-color: #f0f0f0;
+        }
+        
+        .csv-info {
+            margin: 10px 0;
+            font-size: 0.9em;
+            color: #666;
+        }
+        
+        .file-input {
+            margin: 10px 0;
+        }
     </style>
 </head>
 <body>
@@ -262,15 +330,61 @@
                 <button id="connect-btn">連線</button>
                 <button id="disconnect-btn" disabled>斷線</button>
                 
-                <div class="form-group">
-                    <label for="send-data">傳送資料:</label>
-                    <textarea id="send-data" placeholder="輸入要傳送的資料"></textarea>
-                    <button id="send-btn" disabled>傳送</button>
+                <!-- Command Settings Section -->
+                <div class="command-settings">
+                    <h3>指令設定</h3>
+                    
+                    <div class="radio-group">
+                        <div class="radio-label">
+                            <input type="radio" name="command-type" id="custom-commands" value="custom" checked>
+                            <span>自定義指令</span>
+                        </div>
+                        <div class="radio-label">
+                            <input type="radio" name="command-type" id="manual-input" value="manual">
+                            <span>自行輸入資料</span>
+                        </div>
+                    </div>
+                    
+                    <div id="custom-commands-section">
+                        <div class="file-input">
+                            <input type="file" id="command-file" accept=".csv">
+                            <button id="load-commands-btn">載入指令</button>
+                        </div>
+                        
+                        <div class="command-list" id="command-list">
+                            <div class="command-item">尚未載入指令</div>
+                        </div>
+                        
+                        <div class="csv-info">
+                            CSV 格式: 指令名稱, 16進制資料 (例如: "開燈", "01020304")
+                            <button id="download-template-btn">下載範本</button>
+                        </div>
+                    </div>
+                    
+                    <div id="manual-input-section" style="display: none;">
+                        <div class="form-group">
+                            <label for="manual-data">輸入資料:</label>
+                            <input type="text" id="manual-data" placeholder="輸入要傳送的資料">
+                        </div>
+                    </div>
                 </div>
                 
-                <div class="form-group">
-                    <label for="received-data">接收資料:</label>
-                    <textarea id="received-data" readonly></textarea>
+                <!-- Two Column Layout for Send/Receive -->
+                <div class="two-column">
+                    <div class="column">
+                        <div class="form-group">
+                            <label for="send-data">傳送資料:</label>
+                            <textarea id="send-data" placeholder="輸入要傳送的資料"></textarea>
+                            <button id="send-btn" disabled>傳送</button>
+                        </div>
+                    </div>
+                    
+                    <div class="column">
+                        <div class="form-group">
+                            <label for="received-data">接收資料:</label>
+                            <textarea id="received-data" readonly></textarea>
+                        </div>
+                    </div>
                 </div>
             </div>
             
@@ -313,6 +427,7 @@
         let isConnected = false;
         let isCollectingData = false;
         let collectedData = [];
+        let commandList = [];
         
         // DOM Elements
         const connectBtn = document.getElementById('connect-btn');
@@ -333,6 +448,157 @@
         const rxCharacteristicUuidInput = document.getElementById('rx-characteristic-uuid');
         const advancedToggle = document.getElementById('advanced-toggle');
         const advancedSettings = document.getElementById('advanced-settings');
+        const customCommandsRadio = document.getElementById('custom-commands');
+        const manualInputRadio = document.getElementById('manual-input');
+        const customCommandsSection = document.getElementById('custom-commands-section');
+        const manualInputSection = document.getElementById('manual-input-section');
+        const commandFileInput = document.getElementById('command-file');
+        const loadCommandsBtn = document.getElementById('load-commands-btn');
+        const commandListContainer = document.getElementById('command-list');
+        const downloadTemplateBtn = document.getElementById('download-template-btn');
+        const manualDataInput = document.getElementById('manual-data');
+        
+        // Command type toggle
+        customCommandsRadio.addEventListener('change', () => {
+            if (customCommandsRadio.checked) {
+                customCommandsSection.style.display = 'block';
+                manualInputSection.style.display = 'none';
+            }
+        });
+        
+        manualInputRadio.addEventListener('change', () => {
+            if (manualInputRadio.checked) {
+                customCommandsSection.style.display = 'none';
+                manualInputSection.style.display = 'block';
+            }
+        });
+        
+        // Load commands from CSV file
+        loadCommandsBtn.addEventListener('click', () => {
+            const file = commandFileInput.files[0];
+            if (!file) {
+                log('錯誤: 請選擇 CSV 檔案');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const contents = e.target.result;
+                parseCommands(contents);
+            };
+            reader.readAsText(file);
+        });
+        
+        // Parse commands from CSV content
+        function parseCommands(csvContent) {
+            commandList = [];
+            const lines = csvContent.split('\n');
+            
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+                
+                const parts = line.split(',');
+                if (parts.length < 2) continue;
+                
+                const commandName = parts[0].trim();
+                const hexData = parts[1].trim();
+                
+                // Validate hex data format
+                if (!/^[0-9A-Fa-f]+$/.test(hexData)) {
+                    log(`警告: 第 ${i+1} 行的十六進制資料格式不正確，已跳過`);
+                    continue;
+                }
+                
+                commandList.push({
+                    name: commandName,
+                    data: hexData
+                });
+            }
+            
+            updateCommandList();
+            log(`已載入 ${commandList.length} 個指令`);
+        }
+        
+        // Update command list in UI
+        function updateCommandList() {
+            commandListContainer.innerHTML = '';
+            
+            if (commandList.length === 0) {
+                const emptyItem = document.createElement('div');
+                emptyItem.classList.add('command-item');
+                emptyItem.textContent = '尚未載入指令';
+                commandListContainer.appendChild(emptyItem);
+                return;
+            }
+            
+            commandList.forEach((command, index) => {
+                const item = document.createElement('div');
+                item.classList.add('command-item');
+                item.textContent = `${command.name} (${command.data})`;
+                item.dataset.index = index;
+                
+                item.addEventListener('click', () => {
+                    sendCommand(command);
+                });
+                
+                commandListContainer.appendChild(item);
+            });
+        }
+        
+        // Send command
+        function sendCommand(command) {
+            if (!isConnected || !txCharacteristic) {
+                log('錯誤: 未連線到 BLE 裝置或 TX 特徵');
+                return;
+            }
+            
+            try {
+                // Convert hex string to ArrayBuffer
+                const hexString = command.data;
+                const bytes = new Uint8Array(hexString.length / 2);
+                
+                for (let i = 0; i < hexString.length; i += 2) {
+                    bytes[i/2] = parseInt(hexString.substr(i, 2), 16);
+                }
+                
+                txCharacteristic.writeValue(bytes)
+                    .then(() => {
+                        log(`已傳送指令: ${command.name} (${command.data})`);
+                        sendDataInput.value += `已傳送指令: ${command.name} (${command.data})\n`;
+                        sendDataInput.scrollTop = sendDataInput.scrollHeight;
+                    })
+                    .catch(error => {
+                        log(`傳送指令時發生錯誤: ${error}`);
+                    });
+            } catch (error) {
+                log(`處理指令時發生錯誤: ${error}`);
+            }
+        }
+        
+        // Download template CSV
+        downloadTemplateBtn.addEventListener('click', () => {
+            const templateContent = 
+                '開燈,0100\n' +
+                '關燈,0101\n' +
+                '讀取溫度,0200\n' +
+                '讀取濕度,0201\n' +
+                '重置裝置,FFFF';
+            
+            const blob = new Blob([templateContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'ble_commands_template.csv');
+            link.style.visibility = 'hidden';
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            log('已下載指令範本');
+        });
         
         // Advanced settings toggle
         advancedToggle.addEventListener('click', () => {
@@ -462,21 +728,29 @@
                 return;
             }
             
-            const data = sendDataInput.value;
-            if (!data) {
-                log('錯誤: 請輸入要傳送的資料');
-                return;
-            }
+            let data;
             
-            try {
-                // Convert string to ArrayBuffer
-                const encoder = new TextEncoder();
-                const dataArrayBuffer = encoder.encode(data);
+            if (manualInputRadio.checked) {
+                data = manualDataInput.value;
+                if (!data) {
+                    log('錯誤: 請輸入要傳送的資料');
+                    return;
+                }
                 
-                await txCharacteristic.writeValue(dataArrayBuffer);
-                log(`已傳送資料: ${data}`);
-            } catch (error) {
-                log(`傳送資料時發生錯誤: ${error}`);
+                try {
+                    // Convert string to ArrayBuffer
+                    const encoder = new TextEncoder();
+                    const dataArrayBuffer = encoder.encode(data);
+                    
+                    await txCharacteristic.writeValue(dataArrayBuffer);
+                    log(`已傳送資料: ${data}`);
+                    sendDataInput.value += `已傳送資料: ${data}\n`;
+                    sendDataInput.scrollTop = sendDataInput.scrollHeight;
+                } catch (error) {
+                    log(`傳送資料時發生錯誤: ${error}`);
+                }
+            } else {
+                log('請從指令列表中選擇一個指令');
             }
         });
         
@@ -723,7 +997,14 @@
             const link = document.createElement('a');
             
             link.setAttribute('href', url);
-            link.setAttribute('download', `ble_data_${new Date().toISOString().replace(/:/g, '-')}.csv`);
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const formattedDate = `${year}${month}${day}_${hours}${minutes}`;
+            link.setAttribute('download', `ble_data-${formattedDate}.csv`);
             link.style.visibility = 'hidden';
             
             document.body.appendChild(link);
