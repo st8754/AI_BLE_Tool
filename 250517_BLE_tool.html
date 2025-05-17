@@ -638,6 +638,7 @@
                             <input type="file" id="field-settings-file" accept=".csv">
                             <span class="file-name" id="field-settings-file-name">未選擇任何檔案</span>
                         </div>
+                        <button id="download-field-template-btn" class="small-button">下載欄位設定範本</button>
                         <div class="csv-info">
                             CSV 格式: 欄位名稱, 起始位元組, 長度
                         </div>
@@ -1540,6 +1541,16 @@
             radio.addEventListener('change', () => {
                 if (radio.value === 'custom') {
                     fieldSettingsDiv.style.display = 'block';
+                    // 自動載入預設欄位設定
+                    if (fieldSettings.length === 0) {
+                        fieldSettings = [
+                            { name: '欄位1', startByte: 0, length: 2 },
+                            { name: '欄位2', startByte: 2, length: 2 },
+                            { name: '欄位3', startByte: 4, length: 2 }
+                        ];
+                        log('已載入預設欄位設定');
+                        updateDataPreview();
+                    }
                 } else {
                     fieldSettingsDiv.style.display = 'none';
                 }
@@ -1598,6 +1609,29 @@
             log(`已載入 ${fieldSettings.length} 個欄位設定`);
             updateDataPreview();
         }
+
+        // 新增：下載欄位設定範本
+        const downloadFieldTemplateBtn = document.getElementById('download-field-template-btn');
+        downloadFieldTemplateBtn.addEventListener('click', () => {
+            const templateContent = 
+                '欄位1,0,2\n' +
+                '欄位2,2,2\n' +
+                '欄位3,4,2';
+            
+            const blob = new Blob([templateContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'field_settings_template.csv');
+            link.style.visibility = 'hidden';
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            log('已下載欄位設定範本');
+        });
     </script>
 </body>
 </html>
