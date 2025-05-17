@@ -590,7 +590,7 @@
         // Default commands
         const defaultCommands = [
             { name: '開啟工程模式', data: '500050' },
-            { name: '關閉工程模式', data: '510051' }
+            { name: '關閉工程模式', data: '500151' }
         ];
         
         // DOM Elements
@@ -768,7 +768,7 @@
         downloadTemplateBtn.addEventListener('click', () => {
             const templateContent = 
                 '開啟工程模式,500050\n' +
-                '關閉工程模式,510051';
+                '關閉工程模式,500151';
             
             const blob = new Blob([templateContent], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
@@ -897,8 +897,8 @@
                 
                 // 使用進階設定中的 UUID 或預設值
                 const serviceUuid = (serviceUuidInput.value.trim() || '6e400001-b5a3-f393-e0a9-e50e24dcca9e').toLowerCase();
-                const txCharacteristicUuid = (txCharacteristicUuidInput.value.trim() || '6e400003-b5a3-f393-e0a9-e50e24dcca9e').toLowerCase();
-                const rxCharacteristicUuid = (rxCharacteristicUuidInput.value.trim() || '6e400002-b5a3-f393-e0a9-e50e24dcca9e').toLowerCase();
+                const txCharacteristicUuid = (txCharacteristicUuidInput.value.trim() || '6e400002-b5a3-f393-e0a9-e50e24dcca9e').toLowerCase();
+                const rxCharacteristicUuid = (rxCharacteristicUuidInput.value.trim() || '6e400003-b5a3-f393-e0a9-e50e24dcca9e').toLowerCase();
                 
                 // 驗證 UUID 格式
                 const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -927,6 +927,16 @@
                     log(`正在連線到 BLE TX 特徵 (${txCharacteristicUuid})...`);
                     try {
                         txCharacteristic = await service.getCharacteristic(txCharacteristicUuid);
+                        
+                        // 檢查 TX characteristic 的屬性
+                        const txProperties = txCharacteristic.properties;
+                        log(`TX Characteristic 屬性: ${JSON.stringify(txProperties)}`);
+                        
+                        if (!txProperties.write && !txProperties.writeWithoutResponse) {
+                            log('警告: TX Characteristic 不支援寫入操作！');
+                            log('請確認是否使用了正確的 UUID，或檢查裝置是否支援寫入操作。');
+                        }
+                        
                         log('已連線到 BLE TX 特徵');
                     } catch (error) {
                         log(`無法連線到 BLE TX 特徵，請確認特徵 UUID 是否正確`);
@@ -940,11 +950,17 @@
                     try {
                         rxCharacteristic = await service.getCharacteristic(rxCharacteristicUuid);
                         
+                        // 檢查 RX characteristic 的屬性
+                        const rxProperties = rxCharacteristic.properties;
+                        log(`RX Characteristic 屬性: ${JSON.stringify(rxProperties)}`);
+                        
                         // 啟用 RX 特徵的通知
                         if (rxCharacteristic.properties.notify) {
                             await rxCharacteristic.startNotifications();
                             rxCharacteristic.addEventListener('characteristicvaluechanged', handleCharacteristicValueChanged);
                             log('已啟用 BLE RX 通知');
+                        } else {
+                            log('警告: RX Characteristic 不支援通知功能！');
                         }
                         log('已連線到 BLE RX 特徵');
                     } catch (error) {
