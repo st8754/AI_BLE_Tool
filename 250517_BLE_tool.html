@@ -372,6 +372,51 @@
         .header-controls .radio-group {
             margin-right: 10px;
         }
+        
+        .scan-section {
+            margin: 15px 0;
+        }
+        
+        .device-list {
+            margin: 10px 0;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: #f9f9f9;
+        }
+        
+        .device-item {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .device-item:hover {
+            background-color: #f0f0f0;
+        }
+        
+        .device-name {
+            font-weight: bold;
+        }
+        
+        .device-id {
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .scanning {
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
     </style>
 </head>
 <body>
@@ -393,6 +438,11 @@
                 
                 <div class="status disconnected" id="connection-status">
                     狀態: 未連線
+                </div>
+                
+                <div class="scan-section">
+                    <button id="scan-btn">掃描 BLE 裝置</button>
+                    <div id="device-list" class="device-list"></div>
                 </div>
                 
                 <div class="advanced-toggle" id="advanced-toggle">
@@ -535,6 +585,7 @@
         let isCollectingData = false;
         let collectedData = [];
         let commandList = [];
+        let isScanning = false;
         
         // Default commands
         const defaultCommands = [
@@ -571,6 +622,8 @@
         const downloadTemplateBtn = document.getElementById('download-template-btn');
         const manualDataInput = document.getElementById('manual-data');
         const dataFormatRadios = document.getElementsByName('data-format');
+        const scanBtn = document.getElementById('scan-btn');
+        const deviceList = document.getElementById('device-list');
         
         // Command type toggle
         customCommandsRadio.addEventListener('change', () => {
@@ -760,66 +813,143 @@
             });
         });
         
-        // Check if Web Bluetooth API is supported
-        if (!navigator.bluetooth) {
-            log('錯誤: 您的瀏覽器不支援 Web Bluetooth API。請使用 Chrome、Edge 或 Opera。');
-            connectBtn.disabled = true;
-        }
-        
-        // Connect to BLE device
-        connectBtn.addEventListener('click', async () => {
+        // Scan for BLE devices
+        scanBtn.addEventListener('click', async () => {
+            if (isScanning) {
+                log('正在掃描中，請稍候...');
+                return;
+            }
+            
             try {
-                log('正在尋找 BLE 裝置...');
+                isScanning = true;
+                scanBtn.classList.add('scanning');
+                scanBtn.textContent = '掃描中...';
+                deviceList.innerHTML = '';
                 
-                const serviceUuid = serviceUuidInput.value.trim() || '6E400001-B5A3-F393-E0A9-E50E24DCCA9E';
-                const txCharacteristicUuid = txCharacteristicUuidInput.value.trim() || '6E400003-B5A3-F393-E0A9-E50E24DCCA9E';
-                const rxCharacteristicUuid = rxCharacteristicUuidInput.value.trim() || '6E400002-B5A3-F393-E0A9-E50E24DCCA9E';
+                log('正在檢查 BLE 狀態...');
                 
-                // Request device with optional filters
-                const options = {
-                    acceptAllDevices: true
-                };
-                
-                if (serviceUuid) {
-                    options.acceptAllDevices = false;
-                    options.filters = [{
-                        services: [serviceUuid]
-                    }];
+                // 檢查瀏覽器是否支援 Web Bluetooth API
+                if (!navigator.bluetooth) {
+                    throw new Error('您的瀏覽器不支援 Web Bluetooth API，請使用 Chrome 或 Edge 瀏覽器');
                 }
                 
+                // 檢查藍牙是否可用
+                const available = await navigator.bluetooth.getAvailability();
+                if (!available) {
+                    throw new Error('BLE 適配器不可用，請確保：\n1. 設備支援 BLE\n2. 藍牙已開啟\n3. 系統藍牙服務正在運行');
+                }
+                
+                log('BLE 狀態正常，開始掃描...');
+                
+                // 設置 BLE 掃描選項
+                const options = {
+                    acceptAllDevices: true,
+                    optionalServices: ['6e400001-b5a3-f393-e0a9-e50e24dcca9e'] // 預設的 BLE 服務 UUID
+                };
+                
+                // 顯示 BLE 設備選擇對話框
                 bluetoothDevice = await navigator.bluetooth.requestDevice(options);
                 
-                log(`已選擇裝置: ${bluetoothDevice.name || '未命名裝置'}`);
+                if (!bluetoothDevice) {
+                    log('未選擇任何 BLE 裝置');
+                    return;
+                }
                 
-                bluetoothDevice.addEventListener('gattserverdisconnected', onDisconnected);
+                log(`已選擇 BLE 裝置: ${bluetoothDevice.name || '未命名裝置'}`);
+                log(`裝置 ID: ${bluetoothDevice.id}`);
                 
-                log('正在連線到 GATT 伺服器...');
-                gattServer = await bluetoothDevice.gatt.connect();
+                // 連線到選定的 BLE 設備
+                await connectToDevice(bluetoothDevice);
                 
-                // If service UUID is provided, connect to that service
-                if (serviceUuid) {
-                    log(`正在連線到服務 (${serviceUuid})...`);
-                    const service = await gattServer.getPrimaryService(serviceUuid);
-                    
-                    // Connect to TX characteristic (for sending data)
-                    if (txCharacteristicUuid) {
-                        log(`正在連線到 TX 特徵 (${txCharacteristicUuid})...`);
+            } catch (error) {
+                log(`BLE 掃描錯誤: ${error.message || error}`);
+                if (error.name === 'NotFoundError') {
+                    log('找不到 BLE 設備，請確保設備在範圍內且已開啟');
+                } else if (error.name === 'SecurityError') {
+                    log('沒有權限訪問 BLE 設備，請確保已授予瀏覽器藍牙訪問權限');
+                } else if (error.name === 'NetworkError') {
+                    log('BLE 連接過程中發生網絡錯誤，請檢查設備連接狀態');
+                }
+            } finally {
+                isScanning = false;
+                scanBtn.classList.remove('scanning');
+                scanBtn.textContent = '掃描 BLE 裝置';
+            }
+        });
+        
+        // Connect to selected BLE device
+        async function connectToDevice(device) {
+            try {
+                device.addEventListener('gattserverdisconnected', onDisconnected);
+                
+                log('正在連線到 BLE GATT 伺服器...');
+                gattServer = await device.gatt.connect();
+                
+                // 獲取所有可用的 BLE 服務
+                log('正在獲取可用 BLE 服務...');
+                const services = await gattServer.getPrimaryServices();
+                log(`找到 ${services.length} 個 BLE 服務`);
+                
+                // 顯示所有可用的 BLE 服務
+                services.forEach(service => {
+                    log(`可用 BLE 服務: ${service.uuid}`);
+                });
+                
+                // 使用進階設定中的 UUID 或預設值
+                const serviceUuid = (serviceUuidInput.value.trim() || '6e400001-b5a3-f393-e0a9-e50e24dcca9e').toLowerCase();
+                const txCharacteristicUuid = (txCharacteristicUuidInput.value.trim() || '6e400003-b5a3-f393-e0a9-e50e24dcca9e').toLowerCase();
+                const rxCharacteristicUuid = (rxCharacteristicUuidInput.value.trim() || '6e400002-b5a3-f393-e0a9-e50e24dcca9e').toLowerCase();
+                
+                // 驗證 UUID 格式
+                const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+                if (!uuidRegex.test(serviceUuid)) {
+                    throw new Error('BLE Service UUID 格式不正確');
+                }
+                if (!uuidRegex.test(txCharacteristicUuid)) {
+                    throw new Error('BLE TX Characteristic UUID 格式不正確');
+                }
+                if (!uuidRegex.test(rxCharacteristicUuid)) {
+                    throw new Error('BLE RX Characteristic UUID 格式不正確');
+                }
+                
+                // 嘗試連線到指定的 BLE 服務
+                log(`正在連線到 BLE 服務 (${serviceUuid})...`);
+                let service;
+                try {
+                    service = await gattServer.getPrimaryService(serviceUuid);
+                } catch (error) {
+                    log(`無法連線到指定 BLE 服務，請確認服務 UUID 是否正確`);
+                    throw error;
+                }
+                
+                // 連線到 TX 特徵（用於發送數據）
+                if (txCharacteristicUuid) {
+                    log(`正在連線到 BLE TX 特徵 (${txCharacteristicUuid})...`);
+                    try {
                         txCharacteristic = await service.getCharacteristic(txCharacteristicUuid);
-                        log('已連線到 TX 特徵');
+                        log('已連線到 BLE TX 特徵');
+                    } catch (error) {
+                        log(`無法連線到 BLE TX 特徵，請確認特徵 UUID 是否正確`);
+                        throw error;
                     }
+                }
 
-                    // Connect to RX characteristic (for receiving data)
-                    if (rxCharacteristicUuid) {
-                        log(`正在連線到 RX 特徵 (${rxCharacteristicUuid})...`);
+                // 連線到 RX 特徵（用於接收數據）
+                if (rxCharacteristicUuid) {
+                    log(`正在連線到 BLE RX 特徵 (${rxCharacteristicUuid})...`);
+                    try {
                         rxCharacteristic = await service.getCharacteristic(rxCharacteristicUuid);
                         
-                        // Start notifications for RX characteristic
+                        // 啟用 RX 特徵的通知
                         if (rxCharacteristic.properties.notify) {
                             await rxCharacteristic.startNotifications();
                             rxCharacteristic.addEventListener('characteristicvaluechanged', handleCharacteristicValueChanged);
-                            log('已啟用 RX 通知');
+                            log('已啟用 BLE RX 通知');
                         }
-                        log('已連線到 RX 特徵');
+                        log('已連線到 BLE RX 特徵');
+                    } catch (error) {
+                        log(`無法連線到 BLE RX 特徵，請確認特徵 UUID 是否正確`);
+                        throw error;
                     }
                 }
                 
@@ -828,81 +958,16 @@
                 log('已成功連線到 BLE 裝置');
                 
             } catch (error) {
-                log(`錯誤: ${error}`);
-            }
-        });
-        
-        // Disconnect from BLE device
-        disconnectBtn.addEventListener('click', () => {
-            if (gattServer && bluetoothDevice) {
-                if (rxCharacteristic && rxCharacteristic.properties.notify) {
-                    rxCharacteristic.stopNotifications()
-                        .then(() => {
-                            rxCharacteristic.removeEventListener('characteristicvaluechanged', handleCharacteristicValueChanged);
-                        })
-                        .catch(error => log(`停止 RX 通知時發生錯誤: ${error}`));
+                log(`BLE 連線錯誤: ${error.message || error}`);
+                if (error.name === 'NotFoundError') {
+                    log('找不到指定的 BLE 服務或特徵');
+                } else if (error.name === 'SecurityError') {
+                    log('沒有權限訪問該 BLE 設備');
+                } else if (error.name === 'NetworkError') {
+                    log('BLE 連線過程中發生網絡錯誤');
                 }
-                
-                if (bluetoothDevice.gatt.connected) {
-                    bluetoothDevice.gatt.disconnect();
-                    log('已斷開連線');
-                }
-                
-                isConnected = false;
-                updateConnectionStatus();
             }
-        });
-        
-        // Send data to BLE device
-        sendBtn.addEventListener('click', async () => {
-            if (!isConnected || !txCharacteristic) {
-                log('錯誤: 未連線到 BLE 裝置或 TX 特徵');
-                return;
-            }
-            
-            if (manualInputRadio.checked) {
-                const data = manualDataInput.value;
-                if (!data) {
-                    log('錯誤: 請輸入要傳送的資料');
-                    return;
-                }
-                
-                try {
-                    const format = getSelectedDataFormat();
-                    let dataArrayBuffer;
-                    
-                    if (format === 'ascii') {
-                        // Convert string to ArrayBuffer
-                        const encoder = new TextEncoder();
-                        dataArrayBuffer = encoder.encode(data);
-                        log(`準備傳送 ASCII 資料: ${data}`);
-                    } else if (format === 'hex') {
-                        // Validate hex format
-                        if (!/^[0-9A-Fa-f]+$/.test(data)) {
-                            log('錯誤: 十六進制資料格式不正確，請使用0-9, A-F的字符');
-                            return;
-                        }
-                        
-                        // Convert hex string to ArrayBuffer
-                        const bytes = new Uint8Array(data.length / 2);
-                        for (let i = 0; i < data.length; i += 2) {
-                            bytes[i/2] = parseInt(data.substr(i, 2), 16);
-                        }
-                        dataArrayBuffer = bytes;
-                        log(`準備傳送十六進制資料: ${data}`);
-                    }
-                    
-                    await txCharacteristic.writeValue(dataArrayBuffer);
-                    log(`已傳送資料: ${data} (${format})`);
-                    sendDataInput.value += `已傳送資料: ${data} (${format})\n`;
-                    sendDataInput.scrollTop = sendDataInput.scrollHeight;
-                } catch (error) {
-                    log(`傳送資料時發生錯誤: ${error}`);
-                }
-            } else {
-                log('請從指令列表中選擇一個指令');
-            }
-        });
+        }
         
         // Handle received data
         function handleCharacteristicValueChanged(event) {
