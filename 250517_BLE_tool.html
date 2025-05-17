@@ -184,6 +184,36 @@
             text-overflow: ellipsis;
             white-space: nowrap;
         }
+        
+        .advanced-settings {
+            margin: 15px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: #f9f9f9;
+            display: none;
+        }
+        
+        .advanced-settings.visible {
+            display: block;
+        }
+        
+        .advanced-toggle {
+            display: flex;
+            align-items: center;
+            margin: 10px 0;
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        .advanced-toggle-icon {
+            margin-right: 8px;
+            transition: transform 0.3s;
+        }
+        
+        .advanced-toggle.open .advanced-toggle-icon {
+            transform: rotate(90deg);
+        }
     </style>
 </head>
 <body>
@@ -207,14 +237,26 @@
                     狀態: 未連線
                 </div>
                 
-                <div class="form-group">
-                    <label for="service-uuid">Service UUID:</label>
-                    <input type="text" id="service-uuid" placeholder="例如: 0000xxxx-0000-1000-8000-00805f9b34fb">
+                <div class="advanced-toggle" id="advanced-toggle">
+                    <span class="advanced-toggle-icon">▶</span>
+                    <span>進階設定 UUID</span>
                 </div>
                 
-                <div class="form-group">
-                    <label for="characteristic-uuid">Characteristic UUID:</label>
-                    <input type="text" id="characteristic-uuid" placeholder="例如: 0000xxxx-0000-1000-8000-00805f9b34fb">
+                <div class="advanced-settings" id="advanced-settings">
+                    <div class="form-group">
+                        <label for="service-uuid">Service UUID:</label>
+                        <input type="text" id="service-uuid" placeholder="6E400001-B5A3-F393-E0A9-E50E24DCCA9E">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="tx-characteristic-uuid">TX Characteristic UUID:</label>
+                        <input type="text" id="tx-characteristic-uuid" placeholder="6E400003-B5A3-F393-E0A9-E50E24DCCA9E">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="rx-characteristic-uuid">RX Characteristic UUID:</label>
+                        <input type="text" id="rx-characteristic-uuid" placeholder="6E400002-B5A3-F393-E0A9-E50E24DCCA9E">
+                    </div>
                 </div>
                 
                 <button id="connect-btn">連線</button>
@@ -265,7 +307,8 @@
         // Global variables
         let bluetoothDevice = null;
         let gattServer = null;
-        let bluetoothCharacteristic = null;
+        let txCharacteristic = null;
+        let rxCharacteristic = null;
         let isConnected = false;
         let isCollectingData = false;
         let collectedData = [];
@@ -285,7 +328,16 @@
         const collectionStatus = document.getElementById('collection-status');
         const dataPreview = document.getElementById('data-preview');
         const serviceUuidInput = document.getElementById('service-uuid');
-        const characteristicUuidInput = document.getElementById('characteristic-uuid');
+        const txCharacteristicUuidInput = document.getElementById('tx-characteristic-uuid');
+        const rxCharacteristicUuidInput = document.getElementById('rx-characteristic-uuid');
+        const advancedToggle = document.getElementById('advanced-toggle');
+        const advancedSettings = document.getElementById('advanced-settings');
+        
+        // Advanced settings toggle
+        advancedToggle.addEventListener('click', () => {
+            advancedSettings.classList.toggle('visible');
+            advancedToggle.classList.toggle('open');
+        });
         
         // Tab navigation
         const tabs = document.querySelectorAll('.tab');
@@ -320,8 +372,9 @@
             try {
                 log('正在尋找 BLE 裝置...');
                 
-                const serviceUuid = serviceUuidInput.value.trim() || null;
-                const characteristicUuid = characteristicUuidInput.value.trim() || null;
+                const serviceUuid = serviceUuidInput.value.trim() || '6E400001-B5A3-F393-E0A9-E50E24DCCA9E';
+                const txCharacteristicUuid = txCharacteristicUuidInput.value.trim() || '6E400003-B5A3-F393-E0A9-E50E24DCCA9E';
+                const rxCharacteristicUuid = rxCharacteristicUuidInput.value.trim() || '6E400002-B5A3-F393-E0A9-E50E24DCCA9E';
                 
                 // Request device with optional filters
                 const options = {
@@ -349,16 +402,25 @@
                     log(`正在連線到服務 (${serviceUuid})...`);
                     const service = await gattServer.getPrimaryService(serviceUuid);
                     
-                    if (characteristicUuid) {
-                        log(`正在連線到特徵 (${characteristicUuid})...`);
-                        bluetoothCharacteristic = await service.getCharacteristic(characteristicUuid);
+                    // Connect to TX characteristic (for sending data)
+                    if (txCharacteristicUuid) {
+                        log(`正在連線到 TX 特徵 (${txCharacteristicUuid})...`);
+                        txCharacteristic = await service.getCharacteristic(txCharacteristicUuid);
+                        log('已連線到 TX 特徵');
+                    }
+
+                    // Connect to RX characteristic (for receiving data)
+                    if (rxCharacteristicUuid) {
+                        log(`正在連線到 RX 特徵 (${rxCharacteristicUuid})...`);
+                        rxCharacteristic = await service.getCharacteristic(rxCharacteristicUuid);
                         
-                        // Start notifications if characteristic supports it
-                        if (bluetoothCharacteristic.properties.notify) {
-                            await bluetoothCharacteristic.startNotifications();
-                            bluetoothCharacteristic.addEventListener('characteristicvaluechanged', handleCharacteristicValueChanged);
-                            log('已啟用通知');
+                        // Start notifications for RX characteristic
+                        if (rxCharacteristic.properties.notify) {
+                            await rxCharacteristic.startNotifications();
+                            rxCharacteristic.addEventListener('characteristicvaluechanged', handleCharacteristicValueChanged);
+                            log('已啟用 RX 通知');
                         }
+                        log('已連線到 RX 特徵');
                     }
                 }
                 
@@ -374,12 +436,12 @@
         // Disconnect from BLE device
         disconnectBtn.addEventListener('click', () => {
             if (gattServer && bluetoothDevice) {
-                if (bluetoothCharacteristic && bluetoothCharacteristic.properties.notify) {
-                    bluetoothCharacteristic.stopNotifications()
+                if (rxCharacteristic && rxCharacteristic.properties.notify) {
+                    rxCharacteristic.stopNotifications()
                         .then(() => {
-                            bluetoothCharacteristic.removeEventListener('characteristicvaluechanged', handleCharacteristicValueChanged);
+                            rxCharacteristic.removeEventListener('characteristicvaluechanged', handleCharacteristicValueChanged);
                         })
-                        .catch(error => log(`停止通知時發生錯誤: ${error}`));
+                        .catch(error => log(`停止 RX 通知時發生錯誤: ${error}`));
                 }
                 
                 if (bluetoothDevice.gatt.connected) {
@@ -394,8 +456,8 @@
         
         // Send data to BLE device
         sendBtn.addEventListener('click', async () => {
-            if (!isConnected || !bluetoothCharacteristic) {
-                log('錯誤: 未連線到 BLE 裝置或特徵');
+            if (!isConnected || !txCharacteristic) {
+                log('錯誤: 未連線到 BLE 裝置或 TX 特徵');
                 return;
             }
             
@@ -410,7 +472,7 @@
                 const encoder = new TextEncoder();
                 const dataArrayBuffer = encoder.encode(data);
                 
-                await bluetoothCharacteristic.writeValue(dataArrayBuffer);
+                await txCharacteristic.writeValue(dataArrayBuffer);
                 log(`已傳送資料: ${data}`);
             } catch (error) {
                 log(`傳送資料時發生錯誤: ${error}`);
@@ -464,7 +526,7 @@
                 
                 connectBtn.disabled = true;
                 disconnectBtn.disabled = false;
-                sendBtn.disabled = false;
+                sendBtn.disabled = !txCharacteristic;
                 startCollectionBtn.disabled = false;
             } else {
                 connectionStatus.textContent = '狀態: 未連線';
