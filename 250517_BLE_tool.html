@@ -279,6 +279,7 @@
                 <h2>紀錄 Log</h2>
                 <div class="log-container" id="log-container"></div>
                 <button id="clear-logs-btn">清除 Log</button>
+                <button id="download-logs-btn">下載 Log</button>
             </div>
             
             <!-- Page 3: Data Collection -->
@@ -565,6 +566,46 @@
         clearLogsBtn.addEventListener('click', () => {
             logContainer.innerHTML = '';
             log('已清除所有 Log');
+        });
+        
+        // Download logs
+        const downloadLogsBtn = document.getElementById('download-logs-btn');
+        downloadLogsBtn.addEventListener('click', () => {
+            const logEntries = document.querySelectorAll('.log-entry');
+            
+            if (logEntries.length === 0) {
+                log('錯誤: 沒有可下載的 Log');
+                return;
+            }
+            
+            let logText = '';
+            logEntries.forEach(entry => {
+                const timeSpan = entry.querySelector('.log-time');
+                const messageSpan = entry.querySelector('span:not(.log-time)');
+                logText += `${timeSpan.textContent}${messageSpan.textContent}\n`;
+            });
+            
+            // Create a Blob and download link
+            const blob = new Blob([logText], { type: 'text/plain;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            
+            link.setAttribute('href', url);
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const formattedDate = `${year}${month}${day}_${hours}${minutes}`;
+            link.setAttribute('download', `ble_logs-${formattedDate}.txt`);
+            link.style.visibility = 'hidden';
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            log('已下載 Log 檔案');
         });
         
         // Start data collection
