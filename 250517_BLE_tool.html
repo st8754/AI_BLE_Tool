@@ -531,6 +531,14 @@
                     <div class="column">
                         <div class="form-group">
                             <label for="send-data">傳送資料:</label>
+                            <div class="format-selector">
+                                <label>
+                                    <input type="radio" name="send-format" value="ascii" checked> ASCII
+                                </label>
+                                <label>
+                                    <input type="radio" name="send-format" value="hex"> 16進制
+                                </label>
+                            </div>
                             <textarea id="send-data" placeholder="輸入要傳送的資料"></textarea>
                             <button id="send-btn" disabled>傳送</button>
                         </div>
@@ -539,6 +547,14 @@
                     <div class="column">
                         <div class="form-group">
                             <label for="received-data">接收資料:</label>
+                            <div class="format-selector">
+                                <label>
+                                    <input type="radio" name="receive-format" value="ascii" checked> ASCII
+                                </label>
+                                <label>
+                                    <input type="radio" name="receive-format" value="hex"> 16進制
+                                </label>
+                            </div>
                             <textarea id="received-data" readonly></textarea>
                         </div>
                     </div>
@@ -630,13 +646,25 @@
             if (customCommandsRadio.checked) {
                 customCommandsSection.style.display = 'block';
                 manualInputSection.style.display = 'none';
+                // Enable command list items
+                const commandItems = commandListContainer.querySelectorAll('.command-item');
+                commandItems.forEach(item => {
+                    item.style.pointerEvents = 'auto';
+                    item.style.opacity = '1';
+                });
             }
         });
         
         manualInputRadio.addEventListener('change', () => {
             if (manualInputRadio.checked) {
-                customCommandsSection.style.display = 'none';
+                customCommandsSection.style.display = 'block';
                 manualInputSection.style.display = 'block';
+                // Disable command list items
+                const commandItems = commandListContainer.querySelectorAll('.command-item');
+                commandItems.forEach(item => {
+                    item.style.pointerEvents = 'none';
+                    item.style.opacity = '0.5';
+                });
             }
         });
         
@@ -1001,27 +1029,44 @@
             const decoder = new TextDecoder('utf-8');
             const decodedValue = decoder.decode(value);
             
-            // Also show hex representation
+            // Get hex representation
             let hexValue = '';
             for (let i = 0; i < value.byteLength; i++) {
                 hexValue += value.getUint8(i).toString(16).padStart(2, '0').toUpperCase();
             }
             
             const timestamp = new Date().toISOString();
-            const receivedText = `ASCII: ${decodedValue} | HEX: ${hexValue}`;
+            
+            // Get selected format
+            const formatRadios = document.getElementsByName('receive-format');
+            let selectedFormat = 'ascii';
+            for (const radio of formatRadios) {
+                if (radio.checked) {
+                    selectedFormat = radio.value;
+                    break;
+                }
+            }
+            
+            // Format the received text based on selected format
+            let receivedText;
+            if (selectedFormat === 'ascii') {
+                receivedText = decodedValue;
+            } else {
+                receivedText = hexValue;
+            }
             
             // Update received data textarea
             receivedDataOutput.value += receivedText + '\n';
             receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
             
-            // Log the received data
-            log(`已接收資料: ${receivedText}`);
+            // Log the received data with both formats
+            log(`已接收資料: ASCII: ${decodedValue} | HEX: ${hexValue}`);
             
             // If collecting data, add to collection
             if (isCollectingData) {
                 collectedData.push({
                     timestamp: timestamp,
-                    data: receivedText
+                    data: `ASCII: ${decodedValue} | HEX: ${hexValue}`
                 });
                 updateDataPreview();
             }
@@ -1259,6 +1304,90 @@
             document.body.removeChild(link);
             
             log('已下載 CSV 檔案');
+        });
+        
+        // Send button click handler
+        sendBtn.addEventListener('click', async () => {
+            if (!isConnected || !txCharacteristic) {
+                log('錯誤: 未連線到 BLE 裝置或 TX 特徵');
+                return;
+            }
+            
+            const data = sendDataInput.value.trim();
+            if (!data) {
+                log('錯誤: 請輸入要傳送的資料');
+                return;
+            }
+            
+            try {
+                // Get selected format
+                const formatRadios = document.getElementsByName('send-format');
+                let selectedFormat = 'ascii';
+                for (const radio of formatRadios) {
+                    if (radio.checked) {
+                        selectedFormat = radio.value;
+                        break;
+                    }
+                }
+                
+                let bytes;
+                if (selectedFormat === 'ascii') {
+                    // Convert ASCII to bytes
+                    const encoder = new TextEncoder();
+                    bytes = encoder.encode(data);
+                } else {
+                    // Convert hex string to bytes
+                    const hexString = data.replace(/\s/g, ''); // Remove spaces
+                    if (!/^[0-9A-Fa-f]+$/.test(hexString)) {
+                        throw new Error('無效的16進制格式');
+                    }
+                    
+                    bytes = new Uint8Array(hexString.length / 2);
+                    for (let i = 0; i < hexString.length; i += 2) {
+                        bytes[i/2] = parseInt(hexString.substr(i, 2), 16);
+                    }
+                }
+                
+                // 檢查 TX characteristic 的屬性
+                const txProperties = txCharacteristic.properties;
+                if (txProperties.writeWithoutResponse) {
+                    await txCharacteristic.writeValueWithoutResponse(bytes);
+                } else if (txProperties.write) {
+                    await txCharacteristic.writeValue(bytes);
+                } else {
+                    throw new Error('TX Characteristic 不支援寫入操作');
+                }
+                
+                // Log the sent data
+                if (selectedFormat === 'ascii') {
+                    // Convert to hex for logging
+                    let hexValue = '';
+                    for (let i = 0; i < bytes.length; i++) {
+                        hexValue += bytes[i].toString(16).padStart(2, '0').toUpperCase();
+                    }
+                    log(`已傳送資料: ASCII: ${data} | HEX: ${hexValue}`);
+                } else {
+                    // Convert to ASCII for logging if possible
+                    const decoder = new TextDecoder('utf-8');
+                    let asciiValue;
+                    try {
+                        asciiValue = decoder.decode(bytes);
+                        // Check if the ASCII is printable
+                        if (!/^[\x20-\x7E]*$/.test(asciiValue)) {
+                            asciiValue = '(無法顯示的 ASCII)';
+                        }
+                    } catch {
+                        asciiValue = '(無法顯示的 ASCII)';
+                    }
+                    log(`已傳送資料: ASCII: ${asciiValue} | HEX: ${data}`);
+                }
+                
+                // Clear the input after sending
+                sendDataInput.value = '';
+                
+            } catch (error) {
+                log(`傳送資料時發生錯誤: ${error.message || error}`);
+            }
         });
         
         // Initialize
