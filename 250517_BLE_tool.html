@@ -1363,48 +1363,36 @@
                 
                 if (selectedFormat === 'custom' && fieldSettings.length > 0) {
                     // 處理自定義欄位
-                    const hexBytes = entry.data.split(',');  // 直接分割十六進制值
-                    log(`解析數據: ${hexBytes.join(',')}`);  // 添加日誌
-                    
-                    fieldSettings.forEach(setting => {
-                        const cell = document.createElement('div');
-                        cell.classList.add('data-cell');
-                        
-                        // 計算欄位值
+                    const hexBytes = entry.data.split(',');
+                    const values = fieldSettings.map(setting => {
                         let value = 0;
                         let isValid = true;
-                        let debugInfo = [];  // 用於調試
                         
                         for (let j = 0; j < setting.length; j++) {
                             const byteIndex = setting.startByte + j;
                             if (byteIndex < hexBytes.length) {
                                 const hexValue = hexBytes[byteIndex].trim();
                                 const byteValue = parseInt(hexValue, 16);
-                                debugInfo.push(`位元組 ${byteIndex}: ${hexValue} -> ${byteValue}`);  // 調試信息
                                 
                                 if (!isNaN(byteValue)) {
-                                    // 根據位元組順序計算值
                                     value = (value << 8) + byteValue;
                                 } else {
                                     isValid = false;
-                                    log(`無效的十六進制值: ${hexValue}`);  // 添加日誌
                                     break;
                                 }
                             } else {
                                 isValid = false;
-                                log(`位元組索引超出範圍: ${byteIndex} >= ${hexBytes.length}`);  // 添加日誌
                                 break;
                             }
                         }
                         
-                        // 顯示 10 進制值
-                        if (isValid) {
-                            cell.textContent = value.toString();
-                            log(`欄位 ${setting.name} 計算結果: ${value} (${debugInfo.join(', ')})`);  // 添加日誌
-                        } else {
-                            cell.textContent = '無效數據';
-                            log(`欄位 ${setting.name} 無效: ${debugInfo.join(', ')}`);  // 添加日誌
-                        }
+                        return isValid ? value.toString() : '無效數據';
+                    });
+                    
+                    values.forEach(value => {
+                        const cell = document.createElement('div');
+                        cell.classList.add('data-cell');
+                        cell.textContent = value;
                         row.appendChild(cell);
                     });
                 } else {
@@ -1430,13 +1418,63 @@
                 return;
             }
             
-            // Create CSV content
-            let csvContent = 'timestamp,data\n';
+            // 獲取選擇的顯示方式
+            let selectedFormat = 'ascii';
+            for (const radio of displayFormatRadios) {
+                if (radio.checked) {
+                    selectedFormat = radio.value;
+                    break;
+                }
+            }
             
+            // Create CSV content
+            let csvContent = '';
+            
+            // 添加表頭
+            if (selectedFormat === 'custom' && fieldSettings.length > 0) {
+                // 自定義欄位表頭
+                csvContent = 'timestamp,' + fieldSettings.map(setting => setting.name).join(',') + '\n';
+            } else {
+                // 原始資料表頭
+                csvContent = 'timestamp,data\n';
+            }
+            
+            // 添加數據
             collectedData.forEach(entry => {
-                // Escape commas and quotes in the data
-                const escapedData = entry.data.replace(/"/g, '""');
-                csvContent += `${entry.timestamp},"${escapedData}"\n`;
+                if (selectedFormat === 'custom' && fieldSettings.length > 0) {
+                    // 處理自定義欄位
+                    const hexBytes = entry.data.split(',');
+                    const values = fieldSettings.map(setting => {
+                        let value = 0;
+                        let isValid = true;
+                        
+                        for (let j = 0; j < setting.length; j++) {
+                            const byteIndex = setting.startByte + j;
+                            if (byteIndex < hexBytes.length) {
+                                const hexValue = hexBytes[byteIndex].trim();
+                                const byteValue = parseInt(hexValue, 16);
+                                
+                                if (!isNaN(byteValue)) {
+                                    value = (value << 8) + byteValue;
+                                } else {
+                                    isValid = false;
+                                    break;
+                                }
+                            } else {
+                                isValid = false;
+                                break;
+                            }
+                        }
+                        
+                        return isValid ? value.toString() : '無效數據';
+                    });
+                    
+                    csvContent += `${entry.timestamp},${values.join(',')}\n`;
+                } else {
+                    // 處理原始資料
+                    const escapedData = entry.data.replace(/"/g, '""');
+                    csvContent += `${entry.timestamp},"${escapedData}"\n`;
+                }
             });
             
             // Create a Blob and download link
