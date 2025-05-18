@@ -1352,6 +1352,15 @@
                     header.textContent = `byte${index + 1}`;
                     headerRow.appendChild(header);
                 });
+            } else if (selectedFormat === 'ascii') {
+                // 添加 ASCII 格式的表頭
+                const hexBytes = collectedData.length > 0 ? collectedData[0].data.split(',') : [];
+                hexBytes.forEach((_, index) => {
+                    const header = document.createElement('div');
+                    header.classList.add('data-cell');
+                    header.textContent = `char${index + 1}`;
+                    headerRow.appendChild(header);
+                });
             } else {
                 // 添加原始資料表頭
                 const dataHeader = document.createElement('div');
@@ -1424,6 +1433,21 @@
                         cell.textContent = byte.trim();
                         row.appendChild(cell);
                     });
+                } else if (selectedFormat === 'ascii') {
+                    // 處理 ASCII 格式，每個 byte 轉換為 ASCII 字符
+                    const hexBytes = entry.data.split(',');
+                    hexBytes.forEach(byte => {
+                        const cell = document.createElement('div');
+                        cell.classList.add('data-cell');
+                        const byteValue = parseInt(byte.trim(), 16);
+                        // 檢查是否為可打印的 ASCII 字符
+                        if (!isNaN(byteValue) && byteValue >= 32 && byteValue <= 126) {
+                            cell.textContent = String.fromCharCode(byteValue);
+                        } else {
+                            cell.textContent = '@';
+                        }
+                        row.appendChild(cell);
+                    });
                 } else {
                     // 處理原始資料
                     const dataCell = document.createElement('div');
@@ -1463,6 +1487,10 @@
                 // hex 格式表頭
                 const hexBytes = collectedData[0].data.split(',');
                 csvContent = '時間戳記,timestamp,' + hexBytes.map((_, index) => `byte${index + 1}`).join(',') + '\n';
+            } else if (selectedFormat === 'ascii') {
+                // ASCII 格式表頭
+                const hexBytes = collectedData[0].data.split(',');
+                csvContent = '時間戳記,timestamp,' + hexBytes.map((_, index) => `char${index + 1}`).join(',') + '\n';
             } else {
                 // 原始資料表頭
                 csvContent = '時間戳記,timestamp,data\n';
@@ -1505,6 +1533,19 @@
                     // 處理 hex 格式，每個 byte 獨立一欄
                     const hexBytes = entry.data.split(',');
                     csvContent += `${entry.timestamp},${unixTimestamp},${hexBytes.join(',')}\n`;
+                } else if (selectedFormat === 'ascii') {
+                    // 處理 ASCII 格式，每個 byte 轉換為 ASCII 字符
+                    const hexBytes = entry.data.split(',');
+                    const asciiChars = hexBytes.map(byte => {
+                        const byteValue = parseInt(byte.trim(), 16);
+                        // 檢查是否為可打印的 ASCII 字符
+                        if (!isNaN(byteValue) && byteValue >= 32 && byteValue <= 126) {
+                            return String.fromCharCode(byteValue);
+                        } else {
+                            return '@';
+                        }
+                    });
+                    csvContent += `${entry.timestamp},${unixTimestamp},${asciiChars.join(',')}\n`;
                 } else {
                     // 處理原始資料
                     const escapedData = entry.data.replace(/"/g, '""');
