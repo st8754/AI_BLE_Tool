@@ -1658,6 +1658,19 @@
             
             log('已下載欄位設定範本');
         });
+
+        // 添加斷線按鈕的點擊事件處理程序
+        disconnectBtn.addEventListener('click', async () => {
+            if (bluetoothDevice && bluetoothDevice.gatt.connected) {
+                try {
+                    log('正在斷開 BLE 連線...');
+                    await bluetoothDevice.gatt.disconnect();
+                    log('已成功斷開 BLE 連線');
+                } catch (error) {
+                    log(`斷開連線時發生錯誤: ${error.message || error}`);
+                }
+            }
+        });
     </script>
 </body>
 </html>
