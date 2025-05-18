@@ -1329,6 +1329,11 @@
             timestampHeader.classList.add('data-cell');
             timestampHeader.textContent = '時間戳記';
             headerRow.appendChild(timestampHeader);
+
+            const unixTimestampHeader = document.createElement('div');
+            unixTimestampHeader.classList.add('data-cell');
+            unixTimestampHeader.textContent = 'timestamp';
+            headerRow.appendChild(unixTimestampHeader);
             
             if (selectedFormat === 'custom' && fieldSettings.length > 0) {
                 // 添加自定義欄位表頭
@@ -1360,6 +1365,12 @@
                 timestampCell.classList.add('data-cell');
                 timestampCell.textContent = entry.timestamp;
                 row.appendChild(timestampCell);
+
+                // 添加 Unix timestamp
+                const unixTimestampCell = document.createElement('div');
+                unixTimestampCell.classList.add('data-cell');
+                unixTimestampCell.textContent = Math.floor(new Date(entry.timestamp).getTime() / 1000);
+                row.appendChild(unixTimestampCell);
                 
                 if (selectedFormat === 'custom' && fieldSettings.length > 0) {
                     // 處理自定義欄位
@@ -1399,11 +1410,7 @@
                     // 處理原始資料
                     const dataCell = document.createElement('div');
                     dataCell.classList.add('data-cell');
-                    if (selectedFormat === 'ascii') {
-                        dataCell.textContent = entry.data.split('|')[0].trim();
-                    } else {
-                        dataCell.textContent = entry.data.split('|')[1].trim();
-                    }
+                    dataCell.textContent = entry.data;
                     row.appendChild(dataCell);
                 }
                 
@@ -1433,14 +1440,16 @@
             // 添加表頭
             if (selectedFormat === 'custom' && fieldSettings.length > 0) {
                 // 自定義欄位表頭
-                csvContent = 'timestamp,' + fieldSettings.map(setting => setting.name).join(',') + '\n';
+                csvContent = '時間戳記,timestamp,' + fieldSettings.map(setting => setting.name).join(',') + '\n';
             } else {
                 // 原始資料表頭
-                csvContent = 'timestamp,data\n';
+                csvContent = '時間戳記,timestamp,data\n';
             }
             
             // 添加數據
             collectedData.forEach(entry => {
+                const unixTimestamp = Math.floor(new Date(entry.timestamp).getTime() / 1000);
+                
                 if (selectedFormat === 'custom' && fieldSettings.length > 0) {
                     // 處理自定義欄位
                     const hexBytes = entry.data.split(',');
@@ -1469,11 +1478,11 @@
                         return isValid ? value.toString() : '無效數據';
                     });
                     
-                    csvContent += `${entry.timestamp},${values.join(',')}\n`;
+                    csvContent += `${entry.timestamp},${unixTimestamp},${values.join(',')}\n`;
                 } else {
                     // 處理原始資料
                     const escapedData = entry.data.replace(/"/g, '""');
-                    csvContent += `${entry.timestamp},"${escapedData}"\n`;
+                    csvContent += `${entry.timestamp},${unixTimestamp},"${escapedData}"\n`;
                 }
             });
             
