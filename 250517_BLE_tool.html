@@ -787,7 +787,7 @@
                         <label>欄位設定:</label>
                         <div class="file-input-container">
                             <input type="file" id="field-settings-file" accept=".csv">
-                            <span class="file-name" id="field-settings-file-name">預設使用範本: field_settings_template.csv</span>
+                            <span class="file-name" id="field-settings-file-name">預設使用範本: ble_data_format_template.csv</span>
                         </div>
                         <button id="download-field-template-btn" class="small-button">下載欄位設定範本</button>
                         <div class="csv-info">
@@ -1884,7 +1884,7 @@
             const link = document.createElement('a');
             
             link.setAttribute('href', url);
-            link.setAttribute('download', 'field_settings_template.csv');
+            link.setAttribute('download', 'ble_data_format_template.csv');
             link.style.visibility = 'hidden';
             
             document.body.appendChild(link);
