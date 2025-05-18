@@ -472,6 +472,97 @@
         .small-button:hover {
             background: linear-gradient(135deg, #ff8a8e 0%, #fac0b4 100%);
         }
+
+        /* 過濾器相關樣式 */
+        .filter-settings {
+            margin: 20px 0;
+            padding: 20px;
+            background-color: #fff5f0;
+            border: 2px solid #fad0c4;
+            border-radius: 8px;
+        }
+
+        .filter-settings h3 {
+            color: #ff7e67;
+            margin-bottom: 15px;
+        }
+
+        .filter-description {
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+        }
+
+        .filter-conditions {
+            margin-bottom: 20px;
+        }
+
+        .filter-condition {
+            background-color: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #fad0c4;
+            position: relative;
+        }
+
+        .condition-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .condition-row span {
+            color: #666;
+            white-space: nowrap;
+        }
+
+        .condition-row input.byte-position {
+            width: 80px;
+        }
+
+        .condition-row input.byte-value {
+            width: 100px;
+            text-transform: uppercase;
+        }
+
+        .condition-operator {
+            color: #ff7e67;
+            font-weight: bold;
+            text-align: center;
+            margin: 10px 0;
+        }
+
+        .filter-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* 驗證錯誤樣式 */
+        input:invalid {
+            border-color: #ff6b6b;
+            background-color: #fff5f5;
+        }
+
+        /* 移除條件按鈕樣式 */
+        .remove-condition {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            color: #ff6b6b;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 5px;
+            font-size: 1.2em;
+            transition: all 0.3s ease;
+        }
+
+        .remove-condition:hover {
+            color: #ff4757;
+            transform: scale(1.1);
+        }
     </style>
 </head>
 <body>
@@ -656,6 +747,38 @@
                         <label>
                             <input type="radio" name="display-format" value="custom"> 自定義欄位設定
                         </label>
+                    </div>
+                </div>
+
+                <!-- 新增過濾器設定 -->
+                <div class="filter-settings">
+                    <h3>資料過濾器</h3>
+                    <div class="filter-description">
+                        設定資料收集條件，只有符合條件的資料才會被收集
+                    </div>
+                    
+                    <div class="filter-conditions">
+                        <div class="filter-condition">
+                            <button class="remove-condition" onclick="removeFilterCondition(this)">×</button>
+                            <div class="condition-row">
+                                <span>Byte:</span>
+                                <input type="number" class="byte-position" min="0" placeholder="位置">
+                                <span>如果是</span>
+                                <input type="text" class="byte-value" placeholder="16進制數值" pattern="[0-9A-Fa-f]{2}">
+                            </div>
+                            <div class="condition-operator">且</div>
+                            <div class="condition-row">
+                                <span>Byte:</span>
+                                <input type="number" class="byte-position" min="0" placeholder="位置">
+                                <span>如果是</span>
+                                <input type="text" class="byte-value" placeholder="16進制數值" pattern="[0-9A-Fa-f]{2}">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="filter-actions">
+                        <button id="add-condition-btn" class="small-button">新增條件</button>
+                        <button id="clear-conditions-btn" class="small-button">清除所有條件</button>
                     </div>
                 </div>
 
@@ -1148,7 +1271,16 @@
             
             const timestamp = new Date().toISOString();
             
-            // Get selected format
+            // 檢查是否符合過濾條件
+            if (isCollectingData && checkFilterConditions(hexValue)) {
+                collectedData.push({
+                    timestamp: timestamp,
+                    data: hexValue
+                });
+                updateDataPreview();
+            }
+            
+            // 更新接收資料顯示
             const formatRadios = document.getElementsByName('receive-format');
             let selectedFormat = 'ascii';
             for (const radio of formatRadios) {
@@ -1158,7 +1290,6 @@
                 }
             }
             
-            // Format the received text based on selected format
             let receivedText;
             if (selectedFormat === 'ascii') {
                 receivedText = decodedValue;
@@ -1166,21 +1297,10 @@
                 receivedText = hexValue;
             }
             
-            // Update received data textarea
             receivedDataOutput.value += receivedText + '\n';
             receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
             
-            // Log the received data with both formats
             log(`已接收資料: ASCII: ${decodedValue} | HEX: ${hexValue}`);
-            
-            // If collecting data, add to collection
-            if (isCollectingData) {
-                collectedData.push({
-                    timestamp: timestamp,
-                    data: hexValue  // 直接存儲十六進制值，不添加前綴
-                });
-                updateDataPreview();
-            }
         }
         
         // Handle disconnection
@@ -1765,47 +1885,75 @@
             log('已下載欄位設定範本');
         });
 
-        // 新增：解析欄位設定
-        function parseFieldSettings(csvContent) {
-            fieldSettings = [];
-            const lines = csvContent.split('\n');
+        // 新增過濾器相關函數
+        function addFilterCondition() {
+            const filterConditionsDiv = document.querySelector('.filter-conditions');
+            const newCondition = document.createElement('div');
+            newCondition.className = 'filter-condition';
             
-            for (let i = 0; i < lines.length; i++) {
-                const line = lines[i].trim();
-                if (!line) continue;
+            newCondition.innerHTML = `
+                <button class="remove-condition" onclick="removeFilterCondition(this)">×</button>
+                <div class="condition-row">
+                    <span>Byte:</span>
+                    <input type="number" class="byte-position" min="0" placeholder="位置">
+                    <span>如果是</span>
+                    <input type="text" class="byte-value" placeholder="16進制數值" pattern="[0-9A-Fa-f]{2}">
+                </div>
+                <div class="condition-operator">且</div>
+                <div class="condition-row">
+                    <span>Byte:</span>
+                    <input type="number" class="byte-position" min="0" placeholder="位置">
+                    <span>如果是</span>
+                    <input type="text" class="byte-value" placeholder="16進制數值" pattern="[0-9A-Fa-f]{2}">
+                </div>
+            `;
+            
+            filterConditionsDiv.appendChild(newCondition);
+        }
+
+        function removeFilterCondition(button) {
+            button.closest('.filter-condition').remove();
+        }
+
+        function clearFilterConditions() {
+            const filterConditionsDiv = document.querySelector('.filter-conditions');
+            filterConditionsDiv.innerHTML = '';
+        }
+
+        // 檢查是否符合過濾條件
+        function checkFilterConditions(hexData) {
+            const conditions = document.querySelectorAll('.filter-condition');
+            if (conditions.length === 0) return true; // 如果沒有設定條件，則收集所有資料
+            
+            const hexBytes = hexData.split(',');
+            
+            for (const condition of conditions) {
+                const bytePositions = condition.querySelectorAll('.byte-position');
+                const byteValues = condition.querySelectorAll('.byte-value');
                 
-                const parts = line.split(',');
-                if (parts.length !== 4) {
-                    log(`警告: 第 ${i+1} 行格式不正確，需要4個欄位 (欄位名稱,正負號標記,起始位元組,長度)`);
-                    continue;
+                let isValid = true;
+                
+                for (let i = 0; i < bytePositions.length; i++) {
+                    const position = parseInt(bytePositions[i].value);
+                    const expectedValue = byteValues[i].value.toUpperCase();
+                    
+                    if (isNaN(position) || !expectedValue) continue;
+                    
+                    if (position >= hexBytes.length || hexBytes[position] !== expectedValue) {
+                        isValid = false;
+                        break;
+                    }
                 }
                 
-                const name = parts[0].trim();
-                const signType = parts[1].trim().toUpperCase();
-                const startByte = parseInt(parts[2].trim());
-                const length = parseInt(parts[3].trim());
-                
-                if (signType !== 'S' && signType !== 'NS') {
-                    log(`警告: 第 ${i+1} 行的正負號標記不正確，應為 S 或 NS`);
-                    continue;
-                }
-                
-                if (isNaN(startByte) || isNaN(length)) {
-                    log(`警告: 第 ${i+1} 行的起始位元組或長度不是有效的數字`);
-                    continue;
-                }
-                
-                fieldSettings.push({
-                    name: name,
-                    signType: signType,
-                    startByte: startByte,
-                    length: length
-                });
+                if (isValid) return true;
             }
             
-            log(`已載入 ${fieldSettings.length} 個欄位設定`);
-            updateDataPreview();
+            return false;
         }
+
+        // 添加過濾器相關事件監聽器
+        document.getElementById('add-condition-btn').addEventListener('click', addFilterCondition);
+        document.getElementById('clear-conditions-btn').addEventListener('click', clearFilterConditions);
 
         // 修改數據處理邏輯
         function processFieldValue(hexBytes, setting) {
