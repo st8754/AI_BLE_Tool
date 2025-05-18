@@ -1343,6 +1343,15 @@
                     header.textContent = setting.name;
                     headerRow.appendChild(header);
                 });
+            } else if (selectedFormat === 'hex') {
+                // 添加 hex 格式的表頭
+                const hexBytes = collectedData.length > 0 ? collectedData[0].data.split(',') : [];
+                hexBytes.forEach((_, index) => {
+                    const header = document.createElement('div');
+                    header.classList.add('data-cell');
+                    header.textContent = `byte${index + 1}`;
+                    headerRow.appendChild(header);
+                });
             } else {
                 // 添加原始資料表頭
                 const dataHeader = document.createElement('div');
@@ -1406,6 +1415,15 @@
                         cell.textContent = value;
                         row.appendChild(cell);
                     });
+                } else if (selectedFormat === 'hex') {
+                    // 處理 hex 格式，每個 byte 獨立顯示
+                    const hexBytes = entry.data.split(',');
+                    hexBytes.forEach(byte => {
+                        const cell = document.createElement('div');
+                        cell.classList.add('data-cell');
+                        cell.textContent = byte.trim();
+                        row.appendChild(cell);
+                    });
                 } else {
                     // 處理原始資料
                     const dataCell = document.createElement('div');
@@ -1441,6 +1459,10 @@
             if (selectedFormat === 'custom' && fieldSettings.length > 0) {
                 // 自定義欄位表頭
                 csvContent = '時間戳記,timestamp,' + fieldSettings.map(setting => setting.name).join(',') + '\n';
+            } else if (selectedFormat === 'hex') {
+                // hex 格式表頭
+                const hexBytes = collectedData[0].data.split(',');
+                csvContent = '時間戳記,timestamp,' + hexBytes.map((_, index) => `byte${index + 1}`).join(',') + '\n';
             } else {
                 // 原始資料表頭
                 csvContent = '時間戳記,timestamp,data\n';
@@ -1479,6 +1501,10 @@
                     });
                     
                     csvContent += `${entry.timestamp},${unixTimestamp},${values.join(',')}\n`;
+                } else if (selectedFormat === 'hex') {
+                    // 處理 hex 格式，每個 byte 獨立一欄
+                    const hexBytes = entry.data.split(',');
+                    csvContent += `${entry.timestamp},${unixTimestamp},${hexBytes.join(',')}\n`;
                 } else {
                     // 處理原始資料
                     const escapedData = entry.data.replace(/"/g, '""');
