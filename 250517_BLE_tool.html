@@ -527,7 +527,7 @@
     <div class="command-controls">
     <div class="file-input-container">
         <input type="file" id="command-file" accept=".csv">
-        <span class="file-name" id="file-name">未選擇任何檔案</span>
+        <span class="file-name" id="file-name">預設使用範本: ble_commands_template.csv</span>
     </div>
 </div>
     
@@ -778,7 +778,7 @@
         commandFileInput.addEventListener('change', () => {
             const fileName = commandFileInput.files.length > 0 
                 ? commandFileInput.files[0].name 
-                : '未選擇任何檔案';
+                : '預設使用範本: ble_commands_template.csv';
             document.getElementById('file-name').textContent = fileName;
         });
         
@@ -1670,6 +1670,9 @@
             commandList = [...defaultCommands];
             updateCommandList();
             log(`已載入 ${commandList.length} 個預設指令`);
+            
+            // 更新檔案名稱顯示為範本檔案名稱
+            document.getElementById('file-name').textContent = '預設使用範本: ble_commands_template.csv';
         }
         
         // Call initialize when the page loads
