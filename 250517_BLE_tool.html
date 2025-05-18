@@ -1149,7 +1149,7 @@
             if (isCollectingData) {
                 collectedData.push({
                     timestamp: timestamp,
-                    data: `ASCII: ${decodedValue} | HEX: ${hexValue}`
+                    data: hexValue  // 直接存儲十六進制值，不添加前綴
                 });
                 updateDataPreview();
             }
@@ -1363,22 +1363,48 @@
                 
                 if (selectedFormat === 'custom' && fieldSettings.length > 0) {
                     // 處理自定義欄位
-                    const hexBytes = entry.data.split('|')[1].trim().split(',');
+                    const hexBytes = entry.data.split(',');  // 直接分割十六進制值
+                    log(`解析數據: ${hexBytes.join(',')}`);  // 添加日誌
+                    
                     fieldSettings.forEach(setting => {
                         const cell = document.createElement('div');
                         cell.classList.add('data-cell');
                         
                         // 計算欄位值
                         let value = 0;
+                        let isValid = true;
+                        let debugInfo = [];  // 用於調試
+                        
                         for (let j = 0; j < setting.length; j++) {
                             const byteIndex = setting.startByte + j;
                             if (byteIndex < hexBytes.length) {
-                                const byteValue = parseInt(hexBytes[byteIndex], 16);
-                                value = (value << 8) + byteValue;
+                                const hexValue = hexBytes[byteIndex].trim();
+                                const byteValue = parseInt(hexValue, 16);
+                                debugInfo.push(`位元組 ${byteIndex}: ${hexValue} -> ${byteValue}`);  // 調試信息
+                                
+                                if (!isNaN(byteValue)) {
+                                    // 根據位元組順序計算值
+                                    value = (value << 8) + byteValue;
+                                } else {
+                                    isValid = false;
+                                    log(`無效的十六進制值: ${hexValue}`);  // 添加日誌
+                                    break;
+                                }
+                            } else {
+                                isValid = false;
+                                log(`位元組索引超出範圍: ${byteIndex} >= ${hexBytes.length}`);  // 添加日誌
+                                break;
                             }
                         }
                         
-                        cell.textContent = value.toString(16).toUpperCase();
+                        // 顯示 10 進制值
+                        if (isValid) {
+                            cell.textContent = value.toString();
+                            log(`欄位 ${setting.name} 計算結果: ${value} (${debugInfo.join(', ')})`);  // 添加日誌
+                        } else {
+                            cell.textContent = '無效數據';
+                            log(`欄位 ${setting.name} 無效: ${debugInfo.join(', ')}`);  // 添加日誌
+                        }
                         row.appendChild(cell);
                     });
                 } else {
