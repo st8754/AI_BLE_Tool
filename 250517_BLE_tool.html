@@ -649,6 +649,41 @@
             box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
             padding: 15px;
         }
+
+        /* 在現有的 style 中添加 */
+        .latest-data-container {
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .latest-data-row {
+            display: flex;
+            margin-bottom: 10px;
+            padding: 10px;
+            background-color: #fff5f0;
+            border-radius: 6px;
+            border: 1px solid #fad0c4;
+        }
+
+        .latest-data-cell {
+            flex: 1;
+            padding: 5px 10px;
+            text-align: center;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .latest-data-header {
+            font-weight: bold;
+            color: #ff7e67;
+            background-color: #fff;
+            border-bottom: 2px solid #fad0c4;
+        }
     </style>
 </head>
 <body>
@@ -888,6 +923,13 @@
                     <label>已收集的數據預覽:</label>
                     <div id="data-preview"></div>
                 </div>
+
+                <!-- 新增：最新10筆數據顯示區域 -->
+                <div class="form-group">
+                    <label>最新10筆數據:</label>
+                    <div id="latest-data" class="latest-data-container"></div>
+                </div>
+
                 <div class="chart-controls">
                     <select id="field-selector" class="field-select">
                         <option value="">請選擇要顯示的欄位</option>
@@ -1711,6 +1753,9 @@
 
             // 更新圖表
             updateChart();
+
+            // 更新最新10筆數據顯示
+            updateLatestData();
         }
 
         // 修改 updateChart 函數
@@ -2296,6 +2341,9 @@
             
             // 更新圖表
             updateChart();
+
+            // 更新最新10筆數據顯示
+            updateLatestData();
         }
 
         // 添加更新欄位選擇器的函數
@@ -2674,6 +2722,110 @@
             } catch (error) {
                 console.error('Failed to create charts:', error);
                 log(`圖表創建失敗: ${error.message}`);
+            }
+        }
+
+        // 新增：更新最新10筆數據的函數
+        function updateLatestData() {
+            const latestDataContainer = document.getElementById('latest-data');
+            latestDataContainer.innerHTML = '';
+
+            // 獲取選擇的顯示方式
+            let selectedFormat = 'ascii';
+            for (const radio of displayFormatRadios) {
+                if (radio.checked) {
+                    selectedFormat = radio.value;
+                    break;
+                }
+            }
+
+            // 創建表頭
+            const headerRow = document.createElement('div');
+            headerRow.classList.add('latest-data-row', 'latest-data-header');
+
+            const timestampHeader = document.createElement('div');
+            timestampHeader.classList.add('latest-data-cell');
+            timestampHeader.textContent = '時間';
+            headerRow.appendChild(timestampHeader);
+
+            if (selectedFormat === 'custom' && fieldSettings.length > 0) {
+                fieldSettings.forEach(setting => {
+                    const header = document.createElement('div');
+                    header.classList.add('latest-data-cell');
+                    header.textContent = setting.name;
+                    headerRow.appendChild(header);
+                });
+            } else if (selectedFormat === 'hex') {
+                const hexBytes = collectedData.length > 0 ? collectedData[0].data.split(',') : [];
+                hexBytes.forEach((_, index) => {
+                    const header = document.createElement('div');
+                    header.classList.add('latest-data-cell');
+                    header.textContent = `byte${index + 1}`;
+                    headerRow.appendChild(header);
+                });
+            } else if (selectedFormat === 'ascii') {
+                const hexBytes = collectedData.length > 0 ? collectedData[0].data.split(',') : [];
+                hexBytes.forEach((_, index) => {
+                    const header = document.createElement('div');
+                    header.classList.add('latest-data-cell');
+                    header.textContent = `char${index + 1}`;
+                    headerRow.appendChild(header);
+                });
+            }
+
+            latestDataContainer.appendChild(headerRow);
+
+            // 顯示最新10筆數據
+            const startIndex = Math.max(0, collectedData.length - 10);
+            for (let i = startIndex; i < collectedData.length; i++) {
+                const entry = collectedData[i];
+                const row = document.createElement('div');
+                row.classList.add('latest-data-row');
+
+                // 添加時間戳記
+                const timestampCell = document.createElement('div');
+                timestampCell.classList.add('latest-data-cell');
+                const date = new Date(entry.timestamp);
+                timestampCell.textContent = `${date.getHours()}:${date.getMinutes()}:${date.getSeconds()}`;
+                row.appendChild(timestampCell);
+
+                if (selectedFormat === 'custom' && fieldSettings.length > 0) {
+                    // 處理自定義欄位
+                    const hexBytes = entry.data.split(',');
+                    const values = fieldSettings.map(setting => processFieldValue(hexBytes, setting));
+                    
+                    values.forEach(value => {
+                        const cell = document.createElement('div');
+                        cell.classList.add('latest-data-cell');
+                        cell.textContent = value;
+                        row.appendChild(cell);
+                    });
+                } else if (selectedFormat === 'hex') {
+                    // 處理 hex 格式
+                    const hexBytes = entry.data.split(',');
+                    hexBytes.forEach(byte => {
+                        const cell = document.createElement('div');
+                        cell.classList.add('latest-data-cell');
+                        cell.textContent = byte.trim();
+                        row.appendChild(cell);
+                    });
+                } else if (selectedFormat === 'ascii') {
+                    // 處理 ASCII 格式
+                    const hexBytes = entry.data.split(',');
+                    hexBytes.forEach(byte => {
+                        const cell = document.createElement('div');
+                        cell.classList.add('latest-data-cell');
+                        const byteValue = parseInt(byte.trim(), 16);
+                        if (!isNaN(byteValue) && byteValue >= 32 && byteValue <= 126) {
+                            cell.textContent = String.fromCharCode(byteValue);
+                        } else {
+                            cell.textContent = '@';
+                        }
+                        row.appendChild(cell);
+                    });
+                }
+
+                latestDataContainer.appendChild(row);
             }
         }
     </script>
