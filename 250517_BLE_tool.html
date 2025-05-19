@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BLE Web API Tool</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         * {
             box-sizing: border-box;
@@ -577,6 +578,17 @@
             color: #ff4757;
             transform: scale(1.1);
         }
+
+        /* 圖表相關樣式 */
+        #chart-1 {
+            width: 100%;
+            height: 400px;
+            margin: 20px 0;
+            padding: 10px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
     </style>
 </head>
 <body>
@@ -816,6 +828,9 @@
                     <label>已收集的數據預覽:</label>
                     <div id="data-preview"></div>
                 </div>
+                <div id="chart-1" class="">
+                    <canvas id="chartCanvas"></canvas>
+                </div>
             </div>
         </div>
     </div>
@@ -832,6 +847,7 @@
         let commandList = [];
         let isScanning = false;
         let fieldSettings = [];  // 新增：用於存儲欄位設定
+        let chart = null;  // 新增：用於存儲圖表實例
         
         // Default commands
         const defaultCommands = [
@@ -1599,6 +1615,182 @@
                 
                 dataPreview.appendChild(row);
             }
+
+            // 更新圖表
+            updateChart();
+        }
+
+        // 修改 updateChart 函數
+        function updateChart() {
+            const chartContainer = document.getElementById('chartCanvas');
+            
+            // 獲取選擇的顯示方式
+            let selectedFormat = 'ascii';
+            for (const radio of displayFormatRadios) {
+                if (radio.checked) {
+                    selectedFormat = radio.value;
+                    break;
+                }
+            }
+            
+            // 如果沒有數據或不是自定義格式，不顯示圖表
+            if (collectedData.length === 0 || selectedFormat !== 'custom') {
+                if (chart) {
+                    chart.destroy();
+                    chart = null;
+                }
+                return;
+            }
+            
+            try {
+                // 準備圖表數據
+                const labels = collectedData.map(entry => {
+                    const date = new Date(entry.timestamp);
+                    return `${date.getHours()}:${date.getMinutes()}:${date.getSeconds()}`;
+                });
+                
+                // 定義固定的顏色映射
+                const colorMap = {
+                    'var1': '#FF6384',
+                    'var2': '#36A2EB',
+                    'avr3': '#FFCE56',
+                    'avr4': '#4BC0C0',
+                    'x': '#9966FF',
+                    'y': '#FF9F40',
+                    'z': '#C9CBCF',
+                    'angle': '#7ED321'
+                };
+                
+                const datasets = fieldSettings.map(setting => {
+                    const data = collectedData.map(entry => {
+                        const hexBytes = entry.data.split(',');
+                        const value = processFieldValue(hexBytes, setting);
+                        return isNaN(value) ? null : parseFloat(value);
+                    }).filter(value => value !== null);
+                    
+                    return {
+                        label: setting.name,
+                        data: data,
+                        borderColor: colorMap[setting.name] || getRandomColor(),
+                        fill: false,
+                        tension: 0.1,
+                        pointRadius: 3,
+                        pointHoverRadius: 5
+                    };
+                });
+                
+                // 如果已經有圖表，先銷毀
+                if (chart) {
+                    chart.destroy();
+                }
+                
+                // 創建新圖表
+                chart = new Chart(chartContainer, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: datasets
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: '數據趨勢圖',
+                                font: {
+                                    size: 16
+                                }
+                            },
+                            legend: {
+                                position: 'top',
+                                labels: {
+                                    usePointStyle: true,
+                                    padding: 20
+                                }
+                            },
+                            tooltip: {
+                                mode: 'index',
+                                intersect: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: false,
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.1)'
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.1)'
+                                }
+                            }
+                        },
+                        interaction: {
+                            mode: 'nearest',
+                            axis: 'x',
+                            intersect: false
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Failed to create chart:', error);
+                log(`圖表創建失敗: ${error.message}`);
+            }
+        }
+
+        // 修改 processFieldValue 函數
+        function processFieldValue(hexBytes, setting) {
+            let value = 0;
+            let isValid = true;
+            
+            try {
+                for (let j = 0; j < setting.length; j++) {
+                    const byteIndex = setting.startByte + j;
+                    if (byteIndex < hexBytes.length) {
+                        const hexValue = hexBytes[byteIndex].trim();
+                        const byteValue = parseInt(hexValue, 16);
+                        
+                        if (!isNaN(byteValue)) {
+                            value = (value << 8) + byteValue;
+                        } else {
+                            isValid = false;
+                            break;
+                        }
+                    } else {
+                        isValid = false;
+                        break;
+                    }
+                }
+                
+                if (!isValid) {
+                    return null;
+                }
+
+                // 處理正負號
+                if (setting.signType === 'S') {
+                    const maxValue = Math.pow(2, setting.length * 8);
+                    if (value >= maxValue / 2) {
+                        value = value - maxValue;
+                    }
+                }
+                
+                return value;
+            } catch (error) {
+                console.error('Error processing field value:', error);
+                return null;
+            }
+        }
+
+        // 添加生成隨機顏色的輔助函數
+        function getRandomColor() {
+            const letters = '0123456789ABCDEF';
+            let color = '#';
+            for (let i = 0; i < 6; i++) {
+                color += letters[Math.floor(Math.random() * 16)];
+            }
+            return color;
         }
         
         // Download CSV
@@ -1979,44 +2171,6 @@
         // 添加過濾器相關事件監聽器
         document.getElementById('add-condition-btn').addEventListener('click', addFilterCondition);
         document.getElementById('clear-conditions-btn').addEventListener('click', clearFilterConditions);
-
-        // 修改數據處理邏輯
-        function processFieldValue(hexBytes, setting) {
-            let value = 0;
-            let isValid = true;
-            
-            for (let j = 0; j < setting.length; j++) {
-                const byteIndex = setting.startByte + j;
-                if (byteIndex < hexBytes.length) {
-                    const hexValue = hexBytes[byteIndex].trim();
-                    const byteValue = parseInt(hexValue, 16);
-                    
-                    if (!isNaN(byteValue)) {
-                        value = (value << 8) + byteValue;
-                    } else {
-                        isValid = false;
-                        break;
-                    }
-                } else {
-                    isValid = false;
-                    break;
-                }
-            }
-            
-            if (!isValid) {
-                return '無效數據';
-            }
-
-            // 處理正負號
-            if (setting.signType === 'S') {
-                const maxValue = Math.pow(2, setting.length * 8);
-                if (value >= maxValue / 2) {
-                    value = value - maxValue;
-                }
-            }
-            
-            return value.toString();
-        }
 
         // 添加斷線按鈕的點擊事件處理程序
         disconnectBtn.addEventListener('click', async () => {
