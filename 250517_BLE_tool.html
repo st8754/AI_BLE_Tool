@@ -18,7 +18,7 @@
         }
         
         .container {
-            max-width: 800px;
+            max-width: 1000px;
             margin: 0 auto;
             background-color: #fff;
             border-radius: 8px;
@@ -214,6 +214,236 @@
         .advanced-toggle.open .advanced-toggle-icon {
             transform: rotate(90deg);
         }
+        
+        .two-column {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .column {
+            flex: 1;
+        }
+        
+        .command-settings {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: #f9f9f9;
+        }
+        
+        .command-option {
+            margin: 10px 0;
+        }
+        
+        .radio-group {
+            margin: 10px 0;
+        }
+        
+        .radio-label {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+        
+        .radio-label input {
+            width: auto;
+            margin-right: 10px;
+        }
+        
+        .command-list {
+            height: 200px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin: 10px 0;
+            padding: 10px;
+            background-color: #f9f9f9;
+        }
+        
+        .command-item {
+            padding: 8px;
+            margin-bottom: 5px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+        }
+        
+        .command-item:hover {
+            background-color: #f0f0f0;
+        }
+        
+        .csv-info {
+            margin: 10px 0;
+            font-size: 0.9em;
+            color: #666;
+        }
+        
+        .file-input {
+            margin: 10px 0;
+        }
+        
+        .format-selector {
+            display: flex;
+            align-items: center;
+            margin: 10px 0;
+        }
+        
+        .format-selector label {
+            margin-right: 15px;
+            display: inline-block;
+            font-weight: normal;
+        }
+        
+        .format-selector input {
+            width: auto;
+            margin-right: 5px;
+        }
+        
+        .command-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .command-title {
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        
+        .command-actions {
+            display: flex;
+        }
+
+        .command-list {
+            height: 200px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin: 10px 0;
+            padding: 10px;
+            background-color: #f9f9f9;
+        }
+
+        .command-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin: 10px 0;
+        }
+
+        .file-input-container {
+            display: flex;
+            align-items: center;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 5px;
+            background-color: #f5f5f5;
+        }
+
+        .file-name {
+            margin-left: 10px;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .command-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .command-header-row h3 {
+            margin: 0;
+        }
+
+        .command-header-row .radio-group {
+            margin: 0;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-controls .radio-group {
+            margin-right: 10px;
+        }
+        
+        .scan-section {
+            margin: 15px 0;
+        }
+        
+        .device-list {
+            margin: 10px 0;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: #f9f9f9;
+        }
+        
+        .device-item {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .device-item:hover {
+            background-color: #f0f0f0;
+        }
+        
+        .device-name {
+            font-weight: bold;
+        }
+        
+        .device-id {
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .scanning {
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .button-group button {
+            flex: 1;
+        }
+        
+        .label-with-button {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+        
+        .small-button {
+            padding: 4px 8px;
+            font-size: 0.9em;
+            background-color: #6c757d;
+        }
+        
+        .small-button:hover {
+            background-color: #5a6268;
+        }
     </style>
 </head>
 <body>
@@ -235,6 +465,11 @@
                 
                 <div class="status disconnected" id="connection-status">
                     狀態: 未連線
+                </div>
+                
+                <div class="scan-section">
+                    <button id="scan-btn">掃描 BLE 裝置</button>
+                    <div id="device-list" class="device-list"></div>
                 </div>
                 
                 <div class="advanced-toggle" id="advanced-toggle">
@@ -262,15 +497,100 @@
                 <button id="connect-btn">連線</button>
                 <button id="disconnect-btn" disabled>斷線</button>
                 
-                <div class="form-group">
-                    <label for="send-data">傳送資料:</label>
-                    <textarea id="send-data" placeholder="輸入要傳送的資料"></textarea>
-                    <button id="send-btn" disabled>傳送</button>
+                <!-- Command Settings Section -->
+                <div class="command-settings">
+                    <div class="command-header-row">
+    <h3>指令設定</h3>
+    
+    <div class="header-controls">
+        <div class="radio-group">
+            <div class="radio-label">
+                <input type="radio" name="command-type" id="custom-commands" value="custom" checked>
+                <span>自定義指令</span>
+            </div>
+            <div class="radio-label">
+                <input type="radio" name="command-type" id="manual-input" value="manual">
+                <span>自行輸入資料</span>
+            </div>
+        </div>
+        <button id="load-commands-btn">載入指令</button>
+        <button id="download-template-btn">下載範本</button>
+    </div>
+</div>
+                    
+                    <div id="custom-commands-section">
+    <h4>指令列表</h4>
+    <div class="command-list" id="command-list">
+        <!-- Default commands will be loaded here -->
+    </div>
+    
+    <div class="command-controls">
+    <div class="file-input-container">
+        <input type="file" id="command-file" accept=".csv">
+        <span class="file-name" id="file-name">預設使用範本: ble_commands_template.csv</span>
+    </div>
+</div>
+    
+    <div class="csv-info">
+        CSV 格式: 名稱, 長度(16進制), Data(16進制，每個 byte 用逗號分隔)
+    </div>
+</div>
+                    
+                    <div id="manual-input-section" style="display: none;">
+                        <div class="form-group">
+                            <label for="manual-data">輸入資料:</label>
+                            <input type="text" id="manual-data" placeholder="輸入要傳送的資料">
+                            
+                            <div class="format-selector">
+                                <label>
+                                    <input type="radio" name="data-format" value="ascii" checked> ASCII
+                                </label>
+                                <label>
+                                    <input type="radio" name="data-format" value="hex"> 16進制
+                                </label>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 
-                <div class="form-group">
-                    <label for="received-data">接收資料:</label>
-                    <textarea id="received-data" readonly></textarea>
+                <!-- Two Column Layout for Send/Receive -->
+                <div class="two-column">
+                    <div class="column">
+                        <div class="form-group">
+                            <div class="label-with-button">
+                                <label for="send-data">傳送資料:</label>
+                                <button id="clear-send-btn" class="small-button">清除</button>
+                            </div>
+                            <div class="format-selector">
+                                <label>
+                                    <input type="radio" name="send-format" value="ascii" checked> ASCII
+                                </label>
+                                <label>
+                                    <input type="radio" name="send-format" value="hex"> 16進制
+                                </label>
+                            </div>
+                            <textarea id="send-data" placeholder="輸入要傳送的資料"></textarea>
+                            <button id="send-btn" disabled>傳送</button>
+                        </div>
+                    </div>
+                    
+                    <div class="column">
+                        <div class="form-group">
+                            <div class="label-with-button">
+                                <label for="received-data">接收資料:</label>
+                                <button id="clear-receive-btn" class="small-button">清除</button>
+                            </div>
+                            <div class="format-selector">
+                                <label>
+                                    <input type="radio" name="receive-format" value="ascii" checked> ASCII
+                                </label>
+                                <label>
+                                    <input type="radio" name="receive-format" value="hex"> 16進制
+                                </label>
+                            </div>
+                            <textarea id="received-data" readonly></textarea>
+                        </div>
+                    </div>
                 </div>
             </div>
             
@@ -295,6 +615,35 @@
                     <button id="stop-collection-btn" disabled>停止數據蒐集</button>
                     <button id="download-btn" disabled>下載 CSV</button>
                 </div>
+
+                <div class="form-group">
+                    <label>數據顯示方式:</label>
+                    <div class="format-selector">
+                        <label>
+                            <input type="radio" name="display-format" value="ascii" checked> 原始資料轉 ASCII
+                        </label>
+                        <label>
+                            <input type="radio" name="display-format" value="hex"> 原始資料 all Hex
+                        </label>
+                        <label>
+                            <input type="radio" name="display-format" value="custom"> 自定義欄位設定
+                        </label>
+                    </div>
+                </div>
+
+                <div id="field-settings" style="display: none;">
+                    <div class="form-group">
+                        <label>欄位設定:</label>
+                        <div class="file-input-container">
+                            <input type="file" id="field-settings-file" accept=".csv">
+                            <span class="file-name" id="field-settings-file-name">未選擇任何檔案</span>
+                        </div>
+                        <button id="download-field-template-btn" class="small-button">下載欄位設定範本</button>
+                        <div class="csv-info">
+                            CSV 格式: 欄位名稱, 起始位元組, 長度
+                        </div>
+                    </div>
+                </div>
                 
                 <div class="form-group">
                     <label>已收集的數據預覽:</label>
@@ -313,6 +662,15 @@
         let isConnected = false;
         let isCollectingData = false;
         let collectedData = [];
+        let commandList = [];
+        let isScanning = false;
+        let fieldSettings = [];  // 新增：用於存儲欄位設定
+        
+        // Default commands
+        const defaultCommands = [
+            { name: '開啟工程模式', length: '03', data: '50,00,50' },
+            { name: '關閉工程模式', length: '03', data: '50,01,51' }
+        ];
         
         // DOM Elements
         const connectBtn = document.getElementById('connect-btn');
@@ -333,6 +691,217 @@
         const rxCharacteristicUuidInput = document.getElementById('rx-characteristic-uuid');
         const advancedToggle = document.getElementById('advanced-toggle');
         const advancedSettings = document.getElementById('advanced-settings');
+        const customCommandsRadio = document.getElementById('custom-commands');
+        const manualInputRadio = document.getElementById('manual-input');
+        const customCommandsSection = document.getElementById('custom-commands-section');
+        const manualInputSection = document.getElementById('manual-input-section');
+        const commandFileInput = document.getElementById('command-file');
+        const loadCommandsBtn = document.getElementById('load-commands-btn');
+        const commandListContainer = document.getElementById('command-list');
+        const downloadTemplateBtn = document.getElementById('download-template-btn');
+        const manualDataInput = document.getElementById('manual-data');
+        const dataFormatRadios = document.getElementsByName('data-format');
+        const scanBtn = document.getElementById('scan-btn');
+        const deviceList = document.getElementById('device-list');
+        const fieldSettingsDiv = document.getElementById('field-settings');
+        const fieldSettingsFile = document.getElementById('field-settings-file');
+        const fieldSettingsFileName = document.getElementById('field-settings-file-name');
+        
+        // Add clear buttons functionality
+        const clearSendBtn = document.getElementById('clear-send-btn');
+        const clearReceiveBtn = document.getElementById('clear-receive-btn');
+        
+        clearSendBtn.addEventListener('click', () => {
+            sendDataInput.value = '';
+            log('已清除傳送資料');
+        });
+        
+        clearReceiveBtn.addEventListener('click', () => {
+            receivedDataOutput.value = '';
+            log('已清除接收資料');
+        });
+        
+        // Command type toggle
+        customCommandsRadio.addEventListener('change', () => {
+            if (customCommandsRadio.checked) {
+                customCommandsSection.style.display = 'block';
+                manualInputSection.style.display = 'none';
+                // Enable command list items
+                const commandItems = commandListContainer.querySelectorAll('.command-item');
+                commandItems.forEach(item => {
+                    item.style.pointerEvents = 'auto';
+                    item.style.opacity = '1';
+                });
+            }
+        });
+        
+        manualInputRadio.addEventListener('change', () => {
+            if (manualInputRadio.checked) {
+                customCommandsSection.style.display = 'block';
+                manualInputSection.style.display = 'block';
+                // Disable command list items
+                const commandItems = commandListContainer.querySelectorAll('.command-item');
+                commandItems.forEach(item => {
+                    item.style.pointerEvents = 'none';
+                    item.style.opacity = '0.5';
+                });
+            }
+        });
+        
+        // Get selected data format
+        function getSelectedDataFormat() {
+            for (const radio of dataFormatRadios) {
+                if (radio.checked) {
+                    return radio.value;
+                }
+            }
+            return 'ascii'; // Default to ASCII
+        }
+        
+        // Load commands from CSV file
+        loadCommandsBtn.addEventListener('click', () => {
+            const file = commandFileInput.files[0];
+            if (!file) {
+                log('錯誤: 請選擇 CSV 檔案');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const contents = e.target.result;
+                parseCommands(contents);
+            };
+            reader.readAsText(file);
+        });
+
+        // Update file name display when file is selected
+        commandFileInput.addEventListener('change', () => {
+            const fileName = commandFileInput.files.length > 0 
+                ? commandFileInput.files[0].name 
+                : '預設使用範本: ble_commands_template.csv';
+            document.getElementById('file-name').textContent = fileName;
+        });
+        
+        // Parse commands from CSV content
+        function parseCommands(csvContent) {
+            commandList = [];
+            const lines = csvContent.split('\n');
+            
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+                
+                const parts = line.split(',');
+                if (parts.length < 3) {
+                    log(`警告: 第 ${i+1} 行格式不正確，需要至少3個欄位 (名稱,長度,資料)`);
+                    continue;
+                }
+                
+                const name = parts[0].trim();
+                const length = parts[1].trim();
+                const data = parts.slice(2).join(',').trim();
+                
+                // Validate hex length format
+                if (!/^[0-9A-Fa-f]{2}$/.test(length)) {
+                    log(`警告: 第 ${i+1} 行的長度格式不正確，應為兩位16進制數字`);
+                    continue;
+                }
+                
+                // Validate hex data format
+                const dataBytes = data.split(',');
+                const isValidData = dataBytes.every(byte => /^[0-9A-Fa-f]{2}$/.test(byte.trim()));
+                if (!isValidData) {
+                    log(`警告: 第 ${i+1} 行的資料格式不正確，每個位元組應為兩位16進制數字，用逗號分隔`);
+                    continue;
+                }
+                
+                commandList.push({
+                    name: name,
+                    length: length,
+                    data: data
+                });
+            }
+            
+            updateCommandList();
+            log(`已載入 ${commandList.length} 個指令`);
+        }
+        
+        // Update command list in UI
+        function updateCommandList() {
+            commandListContainer.innerHTML = '';
+            
+            if (commandList.length === 0) {
+                const emptyItem = document.createElement('div');
+                emptyItem.classList.add('command-item');
+                emptyItem.textContent = '尚未載入指令';
+                commandListContainer.appendChild(emptyItem);
+                return;
+            }
+            
+            commandList.forEach((command, index) => {
+                const item = document.createElement('div');
+                item.classList.add('command-item');
+                item.textContent = `${command.name} (長度: ${command.length}, 資料: ${command.data})`;
+                item.dataset.index = index;
+                
+                item.addEventListener('click', () => {
+                    sendCommand(command);
+                });
+                
+                commandListContainer.appendChild(item);
+            });
+        }
+        
+        // Send command
+        function sendCommand(command) {
+            if (!isConnected || !txCharacteristic) {
+                log('錯誤: 未連線到 BLE 裝置或 TX 特徵');
+                return;
+            }
+            
+            try {
+                // Convert hex string to ArrayBuffer
+                const dataBytes = command.data.split(',');
+                const bytes = new Uint8Array(dataBytes.length);
+                
+                for (let i = 0; i < dataBytes.length; i++) {
+                    bytes[i] = parseInt(dataBytes[i].trim(), 16);
+                }
+                
+                txCharacteristic.writeValue(bytes)
+                    .then(() => {
+                        log(`已傳送指令: ${command.name} (長度: ${command.length}, 資料: ${command.data})`);
+                        sendDataInput.value += `已傳送指令: ${command.name} (長度: ${command.length}, 資料: ${command.data})\n`;
+                        sendDataInput.scrollTop = sendDataInput.scrollHeight;
+                    })
+                    .catch(error => {
+                        log(`傳送指令時發生錯誤: ${error}`);
+                    });
+            } catch (error) {
+                log(`處理指令時發生錯誤: ${error}`);
+            }
+        }
+        
+        // Download template CSV
+        downloadTemplateBtn.addEventListener('click', () => {
+            const templateContent = 
+                '開啟工程模式,03,50,00,50\n' +
+                '關閉工程模式,03,50,01,51';
+            
+            const blob = new Blob([templateContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'ble_commands_template.csv');
+            link.style.visibility = 'hidden';
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            log('已下載指令範本');
+        });
         
         // Advanced settings toggle
         advancedToggle.addEventListener('click', () => {
@@ -362,66 +931,159 @@
             });
         });
         
-        // Check if Web Bluetooth API is supported
-        if (!navigator.bluetooth) {
-            log('錯誤: 您的瀏覽器不支援 Web Bluetooth API。請使用 Chrome、Edge 或 Opera。');
-            connectBtn.disabled = true;
-        }
-        
-        // Connect to BLE device
-        connectBtn.addEventListener('click', async () => {
+        // Scan for BLE devices
+        scanBtn.addEventListener('click', async () => {
+            if (isScanning) {
+                log('正在掃描中，請稍候...');
+                return;
+            }
+            
             try {
-                log('正在尋找 BLE 裝置...');
+                isScanning = true;
+                scanBtn.classList.add('scanning');
+                scanBtn.textContent = '掃描中...';
+                deviceList.innerHTML = '';
                 
-                const serviceUuid = serviceUuidInput.value.trim() || '6E400001-B5A3-F393-E0A9-E50E24DCCA9E';
-                const txCharacteristicUuid = txCharacteristicUuidInput.value.trim() || '6E400003-B5A3-F393-E0A9-E50E24DCCA9E';
-                const rxCharacteristicUuid = rxCharacteristicUuidInput.value.trim() || '6E400002-B5A3-F393-E0A9-E50E24DCCA9E';
+                log('正在檢查 BLE 狀態...');
                 
-                // Request device with optional filters
-                const options = {
-                    acceptAllDevices: true
-                };
-                
-                if (serviceUuid) {
-                    options.acceptAllDevices = false;
-                    options.filters = [{
-                        services: [serviceUuid]
-                    }];
+                // 檢查瀏覽器是否支援 Web Bluetooth API
+                if (!navigator.bluetooth) {
+                    throw new Error('您的瀏覽器不支援 Web Bluetooth API，請使用 Chrome 或 Edge 瀏覽器');
                 }
                 
+                // 檢查藍牙是否可用
+                const available = await navigator.bluetooth.getAvailability();
+                if (!available) {
+                    throw new Error('BLE 適配器不可用，請確保：\n1. 設備支援 BLE\n2. 藍牙已開啟\n3. 系統藍牙服務正在運行');
+                }
+                
+                log('BLE 狀態正常，開始掃描...');
+                
+                // 設置 BLE 掃描選項
+                const options = {
+                    acceptAllDevices: true,
+                    optionalServices: ['6e400001-b5a3-f393-e0a9-e50e24dcca9e'] // 預設的 BLE 服務 UUID
+                };
+                
+                // 顯示 BLE 設備選擇對話框
                 bluetoothDevice = await navigator.bluetooth.requestDevice(options);
                 
-                log(`已選擇裝置: ${bluetoothDevice.name || '未命名裝置'}`);
+                if (!bluetoothDevice) {
+                    log('未選擇任何 BLE 裝置');
+                    return;
+                }
                 
-                bluetoothDevice.addEventListener('gattserverdisconnected', onDisconnected);
+                log(`已選擇 BLE 裝置: ${bluetoothDevice.name || '未命名裝置'}`);
+                log(`裝置 ID: ${bluetoothDevice.id}`);
                 
-                log('正在連線到 GATT 伺服器...');
-                gattServer = await bluetoothDevice.gatt.connect();
+                // 連線到選定的 BLE 設備
+                await connectToDevice(bluetoothDevice);
                 
-                // If service UUID is provided, connect to that service
-                if (serviceUuid) {
-                    log(`正在連線到服務 (${serviceUuid})...`);
-                    const service = await gattServer.getPrimaryService(serviceUuid);
-                    
-                    // Connect to TX characteristic (for sending data)
-                    if (txCharacteristicUuid) {
-                        log(`正在連線到 TX 特徵 (${txCharacteristicUuid})...`);
+            } catch (error) {
+                log(`BLE 掃描錯誤: ${error.message || error}`);
+                if (error.name === 'NotFoundError') {
+                    log('找不到 BLE 設備，請確保設備在範圍內且已開啟');
+                } else if (error.name === 'SecurityError') {
+                    log('沒有權限訪問 BLE 設備，請確保已授予瀏覽器藍牙訪問權限');
+                } else if (error.name === 'NetworkError') {
+                    log('BLE 連接過程中發生網絡錯誤，請檢查設備連接狀態');
+                }
+            } finally {
+                isScanning = false;
+                scanBtn.classList.remove('scanning');
+                scanBtn.textContent = '掃描 BLE 裝置';
+            }
+        });
+        
+        // Connect to selected BLE device
+        async function connectToDevice(device) {
+            try {
+                device.addEventListener('gattserverdisconnected', onDisconnected);
+                
+                log('正在連線到 BLE GATT 伺服器...');
+                gattServer = await device.gatt.connect();
+                
+                // 獲取所有可用的 BLE 服務
+                log('正在獲取可用 BLE 服務...');
+                const services = await gattServer.getPrimaryServices();
+                log(`找到 ${services.length} 個 BLE 服務`);
+                
+                // 顯示所有可用的 BLE 服務
+                services.forEach(service => {
+                    log(`可用 BLE 服務: ${service.uuid}`);
+                });
+                
+                // 使用進階設定中的 UUID 或預設值
+                const serviceUuid = (serviceUuidInput.value.trim() || '6e400001-b5a3-f393-e0a9-e50e24dcca9e').toLowerCase();
+                const txCharacteristicUuid = (txCharacteristicUuidInput.value.trim() || '6e400002-b5a3-f393-e0a9-e50e24dcca9e').toLowerCase();
+                const rxCharacteristicUuid = (rxCharacteristicUuidInput.value.trim() || '6e400003-b5a3-f393-e0a9-e50e24dcca9e').toLowerCase();
+                
+                // 驗證 UUID 格式
+                const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+                if (!uuidRegex.test(serviceUuid)) {
+                    throw new Error('BLE Service UUID 格式不正確');
+                }
+                if (!uuidRegex.test(txCharacteristicUuid)) {
+                    throw new Error('BLE TX Characteristic UUID 格式不正確');
+                }
+                if (!uuidRegex.test(rxCharacteristicUuid)) {
+                    throw new Error('BLE RX Characteristic UUID 格式不正確');
+                }
+                
+                // 嘗試連線到指定的 BLE 服務
+                log(`正在連線到 BLE 服務 (${serviceUuid})...`);
+                let service;
+                try {
+                    service = await gattServer.getPrimaryService(serviceUuid);
+                } catch (error) {
+                    log(`無法連線到指定 BLE 服務，請確認服務 UUID 是否正確`);
+                    throw error;
+                }
+                
+                // 連線到 TX 特徵（用於發送數據）
+                if (txCharacteristicUuid) {
+                    log(`正在連線到 BLE TX 特徵 (${txCharacteristicUuid})...`);
+                    try {
                         txCharacteristic = await service.getCharacteristic(txCharacteristicUuid);
-                        log('已連線到 TX 特徵');
+                        
+                        // 檢查 TX characteristic 的屬性
+                        const txProperties = txCharacteristic.properties;
+                        log(`TX Characteristic 屬性: ${JSON.stringify(txProperties)}`);
+                        
+                        if (!txProperties.write && !txProperties.writeWithoutResponse) {
+                            log('警告: TX Characteristic 不支援寫入操作！');
+                            log('請確認是否使用了正確的 UUID，或檢查裝置是否支援寫入操作。');
+                        }
+                        
+                        log('已連線到 BLE TX 特徵');
+                    } catch (error) {
+                        log(`無法連線到 BLE TX 特徵，請確認特徵 UUID 是否正確`);
+                        throw error;
                     }
+                }
 
-                    // Connect to RX characteristic (for receiving data)
-                    if (rxCharacteristicUuid) {
-                        log(`正在連線到 RX 特徵 (${rxCharacteristicUuid})...`);
+                // 連線到 RX 特徵（用於接收數據）
+                if (rxCharacteristicUuid) {
+                    log(`正在連線到 BLE RX 特徵 (${rxCharacteristicUuid})...`);
+                    try {
                         rxCharacteristic = await service.getCharacteristic(rxCharacteristicUuid);
                         
-                        // Start notifications for RX characteristic
+                        // 檢查 RX characteristic 的屬性
+                        const rxProperties = rxCharacteristic.properties;
+                        log(`RX Characteristic 屬性: ${JSON.stringify(rxProperties)}`);
+                        
+                        // 啟用 RX 特徵的通知
                         if (rxCharacteristic.properties.notify) {
                             await rxCharacteristic.startNotifications();
                             rxCharacteristic.addEventListener('characteristicvaluechanged', handleCharacteristicValueChanged);
-                            log('已啟用 RX 通知');
+                            log('已啟用 BLE RX 通知');
+                        } else {
+                            log('警告: RX Characteristic 不支援通知功能！');
                         }
-                        log('已連線到 RX 特徵');
+                        log('已連線到 BLE RX 特徵');
+                    } catch (error) {
+                        log(`無法連線到 BLE RX 特徵，請確認特徵 UUID 是否正確`);
+                        throw error;
                     }
                 }
                 
@@ -430,55 +1092,16 @@
                 log('已成功連線到 BLE 裝置');
                 
             } catch (error) {
-                log(`錯誤: ${error}`);
-            }
-        });
-        
-        // Disconnect from BLE device
-        disconnectBtn.addEventListener('click', () => {
-            if (gattServer && bluetoothDevice) {
-                if (rxCharacteristic && rxCharacteristic.properties.notify) {
-                    rxCharacteristic.stopNotifications()
-                        .then(() => {
-                            rxCharacteristic.removeEventListener('characteristicvaluechanged', handleCharacteristicValueChanged);
-                        })
-                        .catch(error => log(`停止 RX 通知時發生錯誤: ${error}`));
+                log(`BLE 連線錯誤: ${error.message || error}`);
+                if (error.name === 'NotFoundError') {
+                    log('找不到指定的 BLE 服務或特徵');
+                } else if (error.name === 'SecurityError') {
+                    log('沒有權限訪問該 BLE 設備');
+                } else if (error.name === 'NetworkError') {
+                    log('BLE 連線過程中發生網絡錯誤');
                 }
-                
-                if (bluetoothDevice.gatt.connected) {
-                    bluetoothDevice.gatt.disconnect();
-                    log('已斷開連線');
-                }
-                
-                isConnected = false;
-                updateConnectionStatus();
             }
-        });
-        
-        // Send data to BLE device
-        sendBtn.addEventListener('click', async () => {
-            if (!isConnected || !txCharacteristic) {
-                log('錯誤: 未連線到 BLE 裝置或 TX 特徵');
-                return;
-            }
-            
-            const data = sendDataInput.value;
-            if (!data) {
-                log('錯誤: 請輸入要傳送的資料');
-                return;
-            }
-            
-            try {
-                // Convert string to ArrayBuffer
-                const encoder = new TextEncoder();
-                const dataArrayBuffer = encoder.encode(data);
-                
-                await txCharacteristic.writeValue(dataArrayBuffer);
-                log(`已傳送資料: ${data}`);
-            } catch (error) {
-                log(`傳送資料時發生錯誤: ${error}`);
-            }
-        });
+        }
         
         // Handle received data
         function handleCharacteristicValueChanged(event) {
@@ -486,21 +1109,47 @@
             const decoder = new TextDecoder('utf-8');
             const decodedValue = decoder.decode(value);
             
+            // Get hex representation with commas
+            let hexValue = '';
+            for (let i = 0; i < value.byteLength; i++) {
+                hexValue += value.getUint8(i).toString(16).padStart(2, '0').toUpperCase();
+                if (i < value.byteLength - 1) {
+                    hexValue += ',';
+                }
+            }
+            
             const timestamp = new Date().toISOString();
-            const receivedText = `${decodedValue}`;
+            
+            // Get selected format
+            const formatRadios = document.getElementsByName('receive-format');
+            let selectedFormat = 'ascii';
+            for (const radio of formatRadios) {
+                if (radio.checked) {
+                    selectedFormat = radio.value;
+                    break;
+                }
+            }
+            
+            // Format the received text based on selected format
+            let receivedText;
+            if (selectedFormat === 'ascii') {
+                receivedText = decodedValue;
+            } else {
+                receivedText = hexValue;
+            }
             
             // Update received data textarea
             receivedDataOutput.value += receivedText + '\n';
             receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
             
-            // Log the received data
-            log(`已接收資料: ${decodedValue}`);
+            // Log the received data with both formats
+            log(`已接收資料: ASCII: ${decodedValue} | HEX: ${hexValue}`);
             
             // If collecting data, add to collection
             if (isCollectingData) {
                 collectedData.push({
                     timestamp: timestamp,
-                    data: decodedValue
+                    data: hexValue  // 直接存儲十六進制值，不添加前綴
                 });
                 updateDataPreview();
             }
@@ -663,40 +1312,127 @@
         function updateDataPreview() {
             dataPreview.innerHTML = '';
             
-            // Create header row
+            // 獲取選擇的顯示方式
+            let selectedFormat = 'ascii';
+            for (const radio of displayFormatRadios) {
+                if (radio.checked) {
+                    selectedFormat = radio.value;
+                    break;
+                }
+            }
+            
+            // 創建表頭
             const headerRow = document.createElement('div');
             headerRow.classList.add('data-row');
             
             const timestampHeader = document.createElement('div');
             timestampHeader.classList.add('data-cell');
             timestampHeader.textContent = '時間戳記';
-            
-            const dataHeader = document.createElement('div');
-            dataHeader.classList.add('data-cell');
-            dataHeader.textContent = '資料';
-            
             headerRow.appendChild(timestampHeader);
-            headerRow.appendChild(dataHeader);
+
+            const unixTimestampHeader = document.createElement('div');
+            unixTimestampHeader.classList.add('data-cell');
+            unixTimestampHeader.textContent = 'timestamp';
+            headerRow.appendChild(unixTimestampHeader);
+            
+            if (selectedFormat === 'custom' && fieldSettings.length > 0) {
+                // 添加自定義欄位表頭
+                fieldSettings.forEach(setting => {
+                    const header = document.createElement('div');
+                    header.classList.add('data-cell');
+                    header.textContent = setting.name;
+                    headerRow.appendChild(header);
+                });
+            } else if (selectedFormat === 'hex') {
+                // 添加 hex 格式的表頭
+                const hexBytes = collectedData.length > 0 ? collectedData[0].data.split(',') : [];
+                hexBytes.forEach((_, index) => {
+                    const header = document.createElement('div');
+                    header.classList.add('data-cell');
+                    header.textContent = `byte${index + 1}`;
+                    headerRow.appendChild(header);
+                });
+            } else if (selectedFormat === 'ascii') {
+                // 添加 ASCII 格式的表頭
+                const hexBytes = collectedData.length > 0 ? collectedData[0].data.split(',') : [];
+                hexBytes.forEach((_, index) => {
+                    const header = document.createElement('div');
+                    header.classList.add('data-cell');
+                    header.textContent = `char${index + 1}`;
+                    headerRow.appendChild(header);
+                });
+            } else {
+                // 添加原始資料表頭
+                const dataHeader = document.createElement('div');
+                dataHeader.classList.add('data-cell');
+                dataHeader.textContent = '資料';
+                headerRow.appendChild(dataHeader);
+            }
+            
             dataPreview.appendChild(headerRow);
             
-            // Show last 5 entries
+            // 顯示最後5筆資料
             const startIndex = Math.max(0, collectedData.length - 5);
             for (let i = startIndex; i < collectedData.length; i++) {
                 const entry = collectedData[i];
-                
                 const row = document.createElement('div');
                 row.classList.add('data-row');
                 
+                // 添加時間戳記
                 const timestampCell = document.createElement('div');
                 timestampCell.classList.add('data-cell');
                 timestampCell.textContent = entry.timestamp;
-                
-                const dataCell = document.createElement('div');
-                dataCell.classList.add('data-cell');
-                dataCell.textContent = entry.data;
-                
                 row.appendChild(timestampCell);
-                row.appendChild(dataCell);
+
+                // 添加 Unix timestamp
+                const unixTimestampCell = document.createElement('div');
+                unixTimestampCell.classList.add('data-cell');
+                unixTimestampCell.textContent = Math.floor(new Date(entry.timestamp).getTime() / 1000);
+                row.appendChild(unixTimestampCell);
+                
+                if (selectedFormat === 'custom' && fieldSettings.length > 0) {
+                    // 處理自定義欄位
+                    const hexBytes = entry.data.split(',');
+                    const values = fieldSettings.map(setting => processFieldValue(hexBytes, setting));
+                    
+                    values.forEach(value => {
+                        const cell = document.createElement('div');
+                        cell.classList.add('data-cell');
+                        cell.textContent = value;
+                        row.appendChild(cell);
+                    });
+                } else if (selectedFormat === 'hex') {
+                    // 處理 hex 格式，每個 byte 獨立顯示
+                    const hexBytes = entry.data.split(',');
+                    hexBytes.forEach(byte => {
+                        const cell = document.createElement('div');
+                        cell.classList.add('data-cell');
+                        cell.textContent = byte.trim();
+                        row.appendChild(cell);
+                    });
+                } else if (selectedFormat === 'ascii') {
+                    // 處理 ASCII 格式，每個 byte 轉換為 ASCII 字符
+                    const hexBytes = entry.data.split(',');
+                    hexBytes.forEach(byte => {
+                        const cell = document.createElement('div');
+                        cell.classList.add('data-cell');
+                        const byteValue = parseInt(byte.trim(), 16);
+                        // 檢查是否為可打印的 ASCII 字符
+                        if (!isNaN(byteValue) && byteValue >= 32 && byteValue <= 126) {
+                            cell.textContent = String.fromCharCode(byteValue);
+                        } else {
+                            cell.textContent = '@';
+                        }
+                        row.appendChild(cell);
+                    });
+                } else {
+                    // 處理原始資料
+                    const dataCell = document.createElement('div');
+                    dataCell.classList.add('data-cell');
+                    dataCell.textContent = entry.data;
+                    row.appendChild(dataCell);
+                }
+                
                 dataPreview.appendChild(row);
             }
         }
@@ -708,13 +1444,67 @@
                 return;
             }
             
-            // Create CSV content
-            let csvContent = 'timestamp,data\n';
+            // 獲取選擇的顯示方式
+            let selectedFormat = 'ascii';
+            for (const radio of displayFormatRadios) {
+                if (radio.checked) {
+                    selectedFormat = radio.value;
+                    break;
+                }
+            }
             
+            // Create CSV content
+            let csvContent = '';
+            
+            // 添加表頭
+            if (selectedFormat === 'custom' && fieldSettings.length > 0) {
+                // 自定義欄位表頭
+                csvContent = '時間戳記,timestamp,' + fieldSettings.map(setting => setting.name).join(',') + '\n';
+            } else if (selectedFormat === 'hex') {
+                // hex 格式表頭
+                const hexBytes = collectedData[0].data.split(',');
+                csvContent = '時間戳記,timestamp,' + hexBytes.map((_, index) => `byte${index + 1}`).join(',') + '\n';
+            } else if (selectedFormat === 'ascii') {
+                // ASCII 格式表頭
+                const hexBytes = collectedData[0].data.split(',');
+                csvContent = '時間戳記,timestamp,' + hexBytes.map((_, index) => `char${index + 1}`).join(',') + '\n';
+            } else {
+                // 原始資料表頭
+                csvContent = '時間戳記,timestamp,data\n';
+            }
+            
+            // 添加數據
             collectedData.forEach(entry => {
-                // Escape commas and quotes in the data
-                const escapedData = entry.data.replace(/"/g, '""');
-                csvContent += `${entry.timestamp},"${escapedData}"\n`;
+                const unixTimestamp = Math.floor(new Date(entry.timestamp).getTime() / 1000);
+                
+                if (selectedFormat === 'custom' && fieldSettings.length > 0) {
+                    // 處理自定義欄位
+                    const hexBytes = entry.data.split(',');
+                    const values = fieldSettings.map(setting => processFieldValue(hexBytes, setting));
+                    
+                    csvContent += `${entry.timestamp},${unixTimestamp},${values.join(',')}\n`;
+                } else if (selectedFormat === 'hex') {
+                    // 處理 hex 格式，每個 byte 獨立一欄
+                    const hexBytes = entry.data.split(',');
+                    csvContent += `${entry.timestamp},${unixTimestamp},${hexBytes.join(',')}\n`;
+                } else if (selectedFormat === 'ascii') {
+                    // 處理 ASCII 格式，每個 byte 轉換為 ASCII 字符
+                    const hexBytes = entry.data.split(',');
+                    const asciiChars = hexBytes.map(byte => {
+                        const byteValue = parseInt(byte.trim(), 16);
+                        // 檢查是否為可打印的 ASCII 字符
+                        if (!isNaN(byteValue) && byteValue >= 32 && byteValue <= 126) {
+                            return String.fromCharCode(byteValue);
+                        } else {
+                            return '@';
+                        }
+                    });
+                    csvContent += `${entry.timestamp},${unixTimestamp},${asciiChars.join(',')}\n`;
+                } else {
+                    // 處理原始資料
+                    const escapedData = entry.data.replace(/"/g, '""');
+                    csvContent += `${entry.timestamp},${unixTimestamp},"${escapedData}"\n`;
+                }
             });
             
             // Create a Blob and download link
@@ -723,7 +1513,14 @@
             const link = document.createElement('a');
             
             link.setAttribute('href', url);
-            link.setAttribute('download', `ble_data_${new Date().toISOString().replace(/:/g, '-')}.csv`);
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const formattedDate = `${year}${month}${day}_${hours}${minutes}`;
+            link.setAttribute('download', `ble_data-${formattedDate}.csv`);
             link.style.visibility = 'hidden';
             
             document.body.appendChild(link);
@@ -733,10 +1530,305 @@
             log('已下載 CSV 檔案');
         });
         
+        // Send button click handler
+        sendBtn.addEventListener('click', async () => {
+            if (!isConnected || !txCharacteristic) {
+                log('錯誤: 未連線到 BLE 裝置或 TX 特徵');
+                return;
+            }
+            
+            const data = sendDataInput.value.trim();
+            if (!data) {
+                log('錯誤: 請輸入要傳送的資料');
+                return;
+            }
+            
+            try {
+                // Get selected format
+                const formatRadios = document.getElementsByName('send-format');
+                let selectedFormat = 'ascii';
+                for (const radio of formatRadios) {
+                    if (radio.checked) {
+                        selectedFormat = radio.value;
+                        break;
+                    }
+                }
+                
+                let bytes;
+                if (selectedFormat === 'ascii') {
+                    // Convert ASCII to bytes
+                    const encoder = new TextEncoder();
+                    bytes = encoder.encode(data);
+                } else {
+                    // Convert hex string to bytes
+                    const hexString = data.replace(/\s/g, ''); // Remove spaces
+                    if (!/^[0-9A-Fa-f]+$/.test(hexString)) {
+                        throw new Error('無效的16進制格式');
+                    }
+                    
+                    bytes = new Uint8Array(hexString.length / 2);
+                    for (let i = 0; i < hexString.length; i += 2) {
+                        bytes[i/2] = parseInt(hexString.substr(i, 2), 16);
+                    }
+                }
+                
+                // 檢查 TX characteristic 的屬性
+                const txProperties = txCharacteristic.properties;
+                if (txProperties.writeWithoutResponse) {
+                    await txCharacteristic.writeValueWithoutResponse(bytes);
+                } else if (txProperties.write) {
+                    await txCharacteristic.writeValue(bytes);
+                } else {
+                    throw new Error('TX Characteristic 不支援寫入操作');
+                }
+                
+                // Log the sent data
+                if (selectedFormat === 'ascii') {
+                    // Convert to hex for logging
+                    let hexValue = '';
+                    for (let i = 0; i < bytes.length; i++) {
+                        hexValue += bytes[i].toString(16).padStart(2, '0').toUpperCase();
+                    }
+                    log(`已傳送資料: ASCII: ${data} | HEX: ${hexValue}`);
+                } else {
+                    // Convert to ASCII for logging if possible
+                    const decoder = new TextDecoder('utf-8');
+                    let asciiValue;
+                    try {
+                        asciiValue = decoder.decode(bytes);
+                        // Check if the ASCII is printable
+                        if (!/^[\x20-\x7E]*$/.test(asciiValue)) {
+                            asciiValue = '(無法顯示的 ASCII)';
+                        }
+                    } catch {
+                        asciiValue = '(無法顯示的 ASCII)';
+                    }
+                    log(`已傳送資料: ASCII: ${asciiValue} | HEX: ${data}`);
+                }
+                
+                // Clear the input after sending
+                sendDataInput.value = '';
+                
+            } catch (error) {
+                log(`傳送資料時發生錯誤: ${error.message || error}`);
+            }
+        });
+        
         // Initialize
-        log('BLE Web API 工具已啟動');
-        updateConnectionStatus();
-        updateCollectionStatus();
+        function initialize() {
+            log('BLE Web API 工具已啟動');
+            updateConnectionStatus();
+            updateCollectionStatus();
+            
+            // Load default commands
+            commandList = [...defaultCommands];
+            updateCommandList();
+            log(`已載入 ${commandList.length} 個預設指令`);
+            
+            // 更新檔案名稱顯示為範本檔案名稱
+            document.getElementById('file-name').textContent = '預設使用範本: ble_commands_template.csv';
+        }
+        
+        // Call initialize when the page loads
+        initialize();
+        
+        // 新增：處理數據顯示方式選擇
+        const displayFormatRadios = document.getElementsByName('display-format');
+        displayFormatRadios.forEach(radio => {
+            radio.addEventListener('change', () => {
+                if (radio.value === 'custom') {
+                    fieldSettingsDiv.style.display = 'block';
+                    // 自動載入預設欄位設定
+                    if (fieldSettings.length === 0) {
+                        fieldSettings = [
+                            { name: '欄位1', startByte: 0, length: 2 },
+                            { name: '欄位2', startByte: 2, length: 2 },
+                            { name: '欄位3', startByte: 4, length: 2 }
+                        ];
+                        log('已載入預設欄位設定');
+                        updateDataPreview();
+                    }
+                } else {
+                    fieldSettingsDiv.style.display = 'none';
+                }
+                updateDataPreview();  // 更新數據預覽
+            });
+        });
+        
+        // 新增：處理欄位設定檔案
+        fieldSettingsFile.addEventListener('change', () => {
+            const file = fieldSettingsFile.files[0];
+            if (!file) {
+                fieldSettingsFileName.textContent = '未選擇任何檔案';
+                return;
+            }
+            
+            fieldSettingsFileName.textContent = file.name;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                parseFieldSettings(e.target.result);
+            };
+            reader.readAsText(file);
+        });
+        
+        // 新增：解析欄位設定
+        function parseFieldSettings(csvContent) {
+            fieldSettings = [];
+            const lines = csvContent.split('\n');
+            
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+                
+                const parts = line.split(',');
+                if (parts.length !== 4) {
+                    log(`警告: 第 ${i+1} 行格式不正確，需要4個欄位 (欄位名稱,正負號標記,起始位元組,長度)`);
+                    continue;
+                }
+                
+                const name = parts[0].trim();
+                const signType = parts[1].trim().toUpperCase();
+                const startByte = parseInt(parts[2].trim());
+                const length = parseInt(parts[3].trim());
+                
+                if (signType !== 'S' && signType !== 'NS') {
+                    log(`警告: 第 ${i+1} 行的正負號標記不正確，應為 S 或 NS`);
+                    continue;
+                }
+                
+                if (isNaN(startByte) || isNaN(length)) {
+                    log(`警告: 第 ${i+1} 行的起始位元組或長度不是有效的數字`);
+                    continue;
+                }
+                
+                fieldSettings.push({
+                    name: name,
+                    signType: signType,
+                    startByte: startByte,
+                    length: length
+                });
+            }
+            
+            log(`已載入 ${fieldSettings.length} 個欄位設定`);
+            updateDataPreview();
+        }
+
+        // 新增：下載欄位設定範本
+        const downloadFieldTemplateBtn = document.getElementById('download-field-template-btn');
+        downloadFieldTemplateBtn.addEventListener('click', () => {
+            const templateContent = 
+                '欄位1,S,0,2\n' +
+                '欄位2,NS,2,2\n' +
+                '欄位3,S,4,2';
+            
+            const blob = new Blob([templateContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'field_settings_template.csv');
+            link.style.visibility = 'hidden';
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            log('已下載欄位設定範本');
+        });
+
+        // 新增：解析欄位設定
+        function parseFieldSettings(csvContent) {
+            fieldSettings = [];
+            const lines = csvContent.split('\n');
+            
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+                
+                const parts = line.split(',');
+                if (parts.length !== 4) {
+                    log(`警告: 第 ${i+1} 行格式不正確，需要4個欄位 (欄位名稱,正負號標記,起始位元組,長度)`);
+                    continue;
+                }
+                
+                const name = parts[0].trim();
+                const signType = parts[1].trim().toUpperCase();
+                const startByte = parseInt(parts[2].trim());
+                const length = parseInt(parts[3].trim());
+                
+                if (signType !== 'S' && signType !== 'NS') {
+                    log(`警告: 第 ${i+1} 行的正負號標記不正確，應為 S 或 NS`);
+                    continue;
+                }
+                
+                if (isNaN(startByte) || isNaN(length)) {
+                    log(`警告: 第 ${i+1} 行的起始位元組或長度不是有效的數字`);
+                    continue;
+                }
+                
+                fieldSettings.push({
+                    name: name,
+                    signType: signType,
+                    startByte: startByte,
+                    length: length
+                });
+            }
+            
+            log(`已載入 ${fieldSettings.length} 個欄位設定`);
+            updateDataPreview();
+        }
+
+        // 修改數據處理邏輯
+        function processFieldValue(hexBytes, setting) {
+            let value = 0;
+            let isValid = true;
+            
+            for (let j = 0; j < setting.length; j++) {
+                const byteIndex = setting.startByte + j;
+                if (byteIndex < hexBytes.length) {
+                    const hexValue = hexBytes[byteIndex].trim();
+                    const byteValue = parseInt(hexValue, 16);
+                    
+                    if (!isNaN(byteValue)) {
+                        value = (value << 8) + byteValue;
+                    } else {
+                        isValid = false;
+                        break;
+                    }
+                } else {
+                    isValid = false;
+                    break;
+                }
+            }
+            
+            if (!isValid) {
+                return '無效數據';
+            }
+
+            // 處理正負號
+            if (setting.signType === 'S') {
+                const maxValue = Math.pow(2, setting.length * 8);
+                if (value >= maxValue / 2) {
+                    value = value - maxValue;
+                }
+            }
+            
+            return value.toString();
+        }
+
+        // 添加斷線按鈕的點擊事件處理程序
+        disconnectBtn.addEventListener('click', async () => {
+            if (bluetoothDevice && bluetoothDevice.gatt.connected) {
+                try {
+                    log('正在斷開 BLE 連線...');
+                    await bluetoothDevice.gatt.disconnect();
+                    log('已成功斷開 BLE 連線');
+                } catch (error) {
+                    log(`斷開連線時發生錯誤: ${error.message || error}`);
+                }
+            }
+        });
     </script>
 </body>
 </html>
