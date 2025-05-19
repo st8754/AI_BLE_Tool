@@ -9,11 +9,11 @@
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: Arial, sans-serif;
+            font-family: 'Microsoft JhengHei', Arial, sans-serif;
         }
         
         body {
-            background-color: #f5f5f5;
+            background-color: #fff5f0;
             padding: 20px;
         }
         
@@ -21,44 +21,54 @@
             max-width: 1000px;
             margin: 0 auto;
             background-color: #fff;
-            border-radius: 8px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
             overflow: hidden;
         }
         
         header {
-            background-color: #4a6cf7;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
             color: white;
-            padding: 20px;
+            padding: 25px;
             text-align: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        header h1 {
+            font-size: 2em;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
         }
         
         .tabs {
             display: flex;
-            background-color: #f0f0f0;
-            border-bottom: 1px solid #ddd;
+            background-color: #fff;
+            border-bottom: 2px solid #fad0c4;
         }
         
         .tab {
             padding: 15px 20px;
             cursor: pointer;
-            transition: background-color 0.3s;
+            transition: all 0.3s ease;
             flex: 1;
             text-align: center;
             font-weight: bold;
+            color: #666;
+            position: relative;
         }
         
         .tab:hover {
-            background-color: #e0e0e0;
+            background-color: #fff5f0;
+            color: #ff7e67;
         }
         
         .tab.active {
-            background-color: #fff;
-            border-bottom: 3px solid #4a6cf7;
+            color: #ff7e67;
+            border-bottom: 3px solid #ff7e67;
         }
         
         .content {
-            padding: 20px;
+            padding: 25px;
+            background-color: #fff;
         }
         
         .page {
@@ -70,127 +80,175 @@
         }
         
         button {
-            background-color: #4a6cf7;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
             color: white;
             border: none;
-            padding: 10px 15px;
-            border-radius: 4px;
+            padding: 12px 20px;
+            border-radius: 8px;
             cursor: pointer;
             margin: 5px;
-            transition: background-color 0.3s;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
         }
         
         button:hover {
-            background-color: #3a5ce5;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+            background: linear-gradient(135deg, #ff8a8e 0%, #fac0b4 100%);
         }
         
         button:disabled {
-            background-color: #cccccc;
+            background: #e0e0e0;
             cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
         }
         
         .status {
-            margin: 10px 0;
-            padding: 10px;
-            border-radius: 4px;
-            background-color: #f0f0f0;
+            margin: 15px 0;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
         }
         
         .connected {
-            background-color: #d4edda;
-            color: #155724;
+            background-color: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #c8e6c9;
         }
         
         .disconnected {
-            background-color: #f8d7da;
-            color: #721c24;
+            background-color: #ffebee;
+            color: #c62828;
+            border: 1px solid #ffcdd2;
         }
         
         textarea {
             width: 100%;
             height: 150px;
             margin: 10px 0;
-            padding: 10px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
+            padding: 12px;
+            border: 2px solid #fad0c4;
+            border-radius: 8px;
             resize: vertical;
+            font-family: 'Microsoft JhengHei', monospace;
+            transition: all 0.3s ease;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #ff9a9e;
+            box-shadow: 0 0 0 3px rgba(255, 154, 158, 0.2);
         }
         
         .log-container {
             height: 300px;
             overflow-y: auto;
-            border: 1px solid #ddd;
-            padding: 10px;
-            margin: 10px 0;
-            background-color: #f9f9f9;
-            border-radius: 4px;
+            border: 2px solid #fad0c4;
+            padding: 15px;
+            margin: 15px 0;
+            background-color: #fff;
+            border-radius: 8px;
         }
         
         .log-entry {
-            margin-bottom: 5px;
-            padding: 5px;
-            border-bottom: 1px solid #eee;
+            margin-bottom: 8px;
+            padding: 8px;
+            border-bottom: 1px solid #fad0c4;
+            transition: background-color 0.3s ease;
+        }
+        
+        .log-entry:hover {
+            background-color: #fff5f0;
         }
         
         .log-time {
-            color: #666;
-            font-size: 0.8em;
+            color: #ff7e67;
+            font-size: 0.9em;
+            margin-right: 8px;
         }
         
         .data-controls {
             margin: 20px 0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
         }
         
         .data-status {
-            margin: 10px 0;
+            margin: 15px 0;
             font-weight: bold;
+            text-align: center;
+            padding: 12px;
+            border-radius: 8px;
+            background-color: #fff5f0;
         }
         
         .collecting {
-            color: #155724;
+            color: #2e7d32;
+            background-color: #e8f5e9;
+            border: 1px solid #c8e6c9;
         }
         
         .not-collecting {
-            color: #721c24;
+            color: #c62828;
+            background-color: #ffebee;
+            border: 1px solid #ffcdd2;
         }
         
         .form-group {
-            margin-bottom: 15px;
+            margin-bottom: 20px;
         }
         
         label {
             display: block;
-            margin-bottom: 5px;
+            margin-bottom: 8px;
             font-weight: bold;
+            color: #666;
         }
         
         input, select {
             width: 100%;
-            padding: 8px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
+            padding: 12px;
+            border: 2px solid #fad0c4;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #ff9a9e;
+            box-shadow: 0 0 0 3px rgba(255, 154, 158, 0.2);
         }
         
         .data-row {
             display: flex;
             margin-bottom: 10px;
+            background-color: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
         }
         
         .data-cell {
             flex: 1;
-            padding: 5px;
-            border: 1px solid #ddd;
+            padding: 12px;
+            border: 1px solid #fad0c4;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
+            background-color: #fff;
         }
         
         .advanced-settings {
-            margin: 15px 0;
-            padding: 15px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            background-color: #f9f9f9;
+            margin: 20px 0;
+            padding: 20px;
+            border: 2px solid #fad0c4;
+            border-radius: 8px;
+            background-color: #fff5f0;
             display: none;
         }
         
@@ -201,14 +259,16 @@
         .advanced-toggle {
             display: flex;
             align-items: center;
-            margin: 10px 0;
+            margin: 15px 0;
             cursor: pointer;
             user-select: none;
+            color: #ff7e67;
+            font-weight: bold;
         }
         
         .advanced-toggle-icon {
-            margin-right: 8px;
-            transition: transform 0.3s;
+            margin-right: 10px;
+            transition: transform 0.3s ease;
         }
         
         .advanced-toggle.open .advanced-toggle-icon {
@@ -217,34 +277,40 @@
         
         .two-column {
             display: flex;
-            gap: 20px;
+            gap: 25px;
+            margin: 20px 0;
         }
         
         .column {
             flex: 1;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
         }
         
         .command-settings {
-            margin: 20px 0;
-            padding: 15px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            background-color: #f9f9f9;
+            margin: 25px 0;
+            padding: 20px;
+            border: 2px solid #fad0c4;
+            border-radius: 8px;
+            background-color: #fff5f0;
         }
         
         .command-option {
-            margin: 10px 0;
+            margin: 15px 0;
         }
         
         .radio-group {
-            margin: 10px 0;
+            margin: 15px 0;
         }
         
         .radio-label {
             display: flex;
             align-items: center;
-            margin-bottom: 10px;
+            margin-bottom: 12px;
             cursor: pointer;
+            color: #666;
         }
         
         .radio-label input {
@@ -255,44 +321,54 @@
         .command-list {
             height: 200px;
             overflow-y: auto;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            margin: 10px 0;
-            padding: 10px;
-            background-color: #f9f9f9;
+            border: 2px solid #fad0c4;
+            border-radius: 8px;
+            margin: 15px 0;
+            padding: 15px;
+            background-color: #fff;
         }
         
         .command-item {
-            padding: 8px;
-            margin-bottom: 5px;
-            border-bottom: 1px solid #eee;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-bottom: 1px solid #fad0c4;
             cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 6px;
         }
         
         .command-item:hover {
-            background-color: #f0f0f0;
+            background-color: #fff5f0;
+            transform: translateX(5px);
         }
         
         .csv-info {
-            margin: 10px 0;
+            margin: 15px 0;
             font-size: 0.9em;
             color: #666;
+            padding: 10px;
+            background-color: #fff;
+            border-radius: 6px;
+            border: 1px solid #fad0c4;
         }
         
         .file-input {
-            margin: 10px 0;
+            margin: 15px 0;
         }
         
         .format-selector {
             display: flex;
             align-items: center;
-            margin: 10px 0;
+            margin: 15px 0;
+            gap: 20px;
         }
         
         .format-selector label {
             margin-right: 15px;
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
             font-weight: normal;
+            color: #666;
         }
         
         .format-selector input {
@@ -304,103 +380,55 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 10px;
+            margin-bottom: 15px;
         }
         
         .command-title {
             font-weight: bold;
-            font-size: 1.1em;
+            font-size: 1.2em;
+            color: #ff7e67;
         }
         
         .command-actions {
             display: flex;
-        }
-
-        .command-list {
-            height: 200px;
-            overflow-y: auto;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            margin: 10px 0;
-            padding: 10px;
-            background-color: #f9f9f9;
-        }
-
-        .command-controls {
-            display: flex;
-            flex-direction: column;
             gap: 10px;
-            margin: 10px 0;
-        }
-
-        .file-input-container {
-            display: flex;
-            align-items: center;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            padding: 5px;
-            background-color: #f5f5f5;
-        }
-
-        .file-name {
-            margin-left: 10px;
-            color: #666;
-            font-size: 0.9em;
-        }
-
-        .command-header-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 15px;
-        }
-
-        .command-header-row h3 {
-            margin: 0;
-        }
-
-        .command-header-row .radio-group {
-            margin: 0;
-        }
-
-        .header-controls {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .header-controls .radio-group {
-            margin-right: 10px;
         }
         
         .scan-section {
-            margin: 15px 0;
+            margin: 20px 0;
+            padding: 20px;
+            background-color: #fff5f0;
+            border-radius: 8px;
+            border: 2px solid #fad0c4;
         }
         
         .device-list {
-            margin: 10px 0;
+            margin: 15px 0;
             max-height: 200px;
             overflow-y: auto;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            background-color: #f9f9f9;
+            border: 2px solid #fad0c4;
+            border-radius: 8px;
+            background-color: #fff;
         }
         
         .device-item {
-            padding: 10px;
-            border-bottom: 1px solid #eee;
+            padding: 12px;
+            border-bottom: 1px solid #fad0c4;
             cursor: pointer;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            transition: all 0.3s ease;
         }
         
         .device-item:hover {
-            background-color: #f0f0f0;
+            background-color: #fff5f0;
+            transform: translateX(5px);
         }
         
         .device-name {
             font-weight: bold;
+            color: #ff7e67;
         }
         
         .device-id {
@@ -420,8 +448,8 @@
         
         .button-group {
             display: flex;
-            gap: 10px;
-            margin-top: 10px;
+            gap: 15px;
+            margin-top: 15px;
         }
         
         .button-group button {
@@ -432,17 +460,108 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 5px;
+            margin-bottom: 8px;
         }
         
         .small-button {
-            padding: 4px 8px;
+            padding: 6px 12px;
             font-size: 0.9em;
-            background-color: #6c757d;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
         }
         
         .small-button:hover {
-            background-color: #5a6268;
+            background: linear-gradient(135deg, #ff8a8e 0%, #fac0b4 100%);
+        }
+
+        /* 過濾器相關樣式 */
+        .filter-settings {
+            margin: 20px 0;
+            padding: 20px;
+            background-color: #fff5f0;
+            border: 2px solid #fad0c4;
+            border-radius: 8px;
+        }
+
+        .filter-settings h3 {
+            color: #ff7e67;
+            margin-bottom: 15px;
+        }
+
+        .filter-description {
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+        }
+
+        .filter-conditions {
+            margin-bottom: 20px;
+        }
+
+        .filter-condition {
+            background-color: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #fad0c4;
+            position: relative;
+        }
+
+        .condition-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .condition-row span {
+            color: #666;
+            white-space: nowrap;
+        }
+
+        .condition-row input.byte-position {
+            width: 80px;
+        }
+
+        .condition-row input.byte-value {
+            width: 100px;
+            text-transform: uppercase;
+        }
+
+        .condition-operator {
+            color: #ff7e67;
+            font-weight: bold;
+            text-align: center;
+            margin: 10px 0;
+        }
+
+        .filter-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* 驗證錯誤樣式 */
+        input:invalid {
+            border-color: #ff6b6b;
+            background-color: #fff5f5;
+        }
+
+        /* 移除條件按鈕樣式 */
+        .remove-condition {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            color: #ff6b6b;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 5px;
+            font-size: 1.2em;
+            transition: all 0.3s ease;
+        }
+
+        .remove-condition:hover {
+            color: #ff4757;
+            transform: scale(1.1);
         }
     </style>
 </head>
@@ -631,16 +750,48 @@
                     </div>
                 </div>
 
+                <!-- 新增過濾器設定 -->
+                <div class="filter-settings">
+                    <h3>資料過濾器</h3>
+                    <div class="filter-description">
+                        設定資料收集條件，只有符合條件的資料才會被收集
+                    </div>
+                    
+                    <div class="filter-conditions">
+                        <div class="filter-condition">
+                            <button class="remove-condition" onclick="removeFilterCondition(this)">×</button>
+                            <div class="condition-row">
+                                <span>Byte:</span>
+                                <input type="number" class="byte-position" min="0" placeholder="位置">
+                                <span>如果是</span>
+                                <input type="text" class="byte-value" placeholder="16進制數值" pattern="[0-9A-Fa-f]{2}">
+                            </div>
+                            <div class="condition-operator">且</div>
+                            <div class="condition-row">
+                                <span>Byte:</span>
+                                <input type="number" class="byte-position" min="0" placeholder="位置">
+                                <span>如果是</span>
+                                <input type="text" class="byte-value" placeholder="16進制數值" pattern="[0-9A-Fa-f]{2}">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="filter-actions">
+                        <button id="add-condition-btn" class="small-button">新增條件</button>
+                        <button id="clear-conditions-btn" class="small-button">清除所有條件</button>
+                    </div>
+                </div>
+
                 <div id="field-settings" style="display: none;">
                     <div class="form-group">
                         <label>欄位設定:</label>
                         <div class="file-input-container">
                             <input type="file" id="field-settings-file" accept=".csv">
-                            <span class="file-name" id="field-settings-file-name">未選擇任何檔案</span>
+                            <span class="file-name" id="field-settings-file-name">預設使用範本: ble_data_format_template.csv</span>
                         </div>
                         <button id="download-field-template-btn" class="small-button">下載欄位設定範本</button>
                         <div class="csv-info">
-                            CSV 格式: 欄位名稱, 起始位元組, 長度
+                            CSV 格式: 欄位名稱,正負號標記(S/NS),起始位元組,長度
                         </div>
                     </div>
                 </div>
@@ -1120,7 +1271,16 @@
             
             const timestamp = new Date().toISOString();
             
-            // Get selected format
+            // 檢查是否符合過濾條件
+            if (isCollectingData && checkFilterConditions(hexValue)) {
+                collectedData.push({
+                    timestamp: timestamp,
+                    data: hexValue
+                });
+                updateDataPreview();
+            }
+            
+            // 更新接收資料顯示
             const formatRadios = document.getElementsByName('receive-format');
             let selectedFormat = 'ascii';
             for (const radio of formatRadios) {
@@ -1130,7 +1290,6 @@
                 }
             }
             
-            // Format the received text based on selected format
             let receivedText;
             if (selectedFormat === 'ascii') {
                 receivedText = decodedValue;
@@ -1138,21 +1297,10 @@
                 receivedText = hexValue;
             }
             
-            // Update received data textarea
             receivedDataOutput.value += receivedText + '\n';
             receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
             
-            // Log the received data with both formats
             log(`已接收資料: ASCII: ${decodedValue} | HEX: ${hexValue}`);
-            
-            // If collecting data, add to collection
-            if (isCollectingData) {
-                collectedData.push({
-                    timestamp: timestamp,
-                    data: hexValue  // 直接存儲十六進制值，不添加前綴
-                });
-                updateDataPreview();
-            }
         }
         
         // Handle disconnection
@@ -1627,6 +1775,19 @@
             
             // 更新檔案名稱顯示為範本檔案名稱
             document.getElementById('file-name').textContent = '預設使用範本: ble_commands_template.csv';
+
+            // 初始化欄位設定預設值
+            fieldSettings = [
+                { name: 'var1', signType: 'S', startByte: 2, length: 3 },
+                { name: 'var2', signType: 'NS', startByte: 5, length: 2 },
+                { name: 'avr3', signType: 'NS', startByte: 7, length: 2 },
+                { name: 'avr4', signType: 'NS', startByte: 9, length: 2 },
+                { name: 'x', signType: 'NS', startByte: 11, length: 2 },
+                { name: 'y', signType: 'NS', startByte: 13, length: 2 },
+                { name: 'z', signType: 'NS', startByte: 15, length: 2 },
+                { name: 'angle', signType: 'NS', startByte: 17, length: 2 }
+            ];
+            log('已載入預設欄位設定');
         }
         
         // Call initialize when the page loads
@@ -1638,16 +1799,7 @@
             radio.addEventListener('change', () => {
                 if (radio.value === 'custom') {
                     fieldSettingsDiv.style.display = 'block';
-                    // 自動載入預設欄位設定
-                    if (fieldSettings.length === 0) {
-                        fieldSettings = [
-                            { name: '欄位1', startByte: 0, length: 2 },
-                            { name: '欄位2', startByte: 2, length: 2 },
-                            { name: '欄位3', startByte: 4, length: 2 }
-                        ];
-                        log('已載入預設欄位設定');
-                        updateDataPreview();
-                    }
+                    updateDataPreview();
                 } else {
                     fieldSettingsDiv.style.display = 'none';
                 }
@@ -1718,16 +1870,21 @@
         const downloadFieldTemplateBtn = document.getElementById('download-field-template-btn');
         downloadFieldTemplateBtn.addEventListener('click', () => {
             const templateContent = 
-                '欄位1,S,0,2\n' +
-                '欄位2,NS,2,2\n' +
-                '欄位3,S,4,2';
+                'var1,S,2,3\n' +
+                'var2,NS,5,2\n' +
+                'avr3,NS,7,2\n' +
+                'avr4,NS,9,2\n' +
+                'x,NS,11,2\n' +
+                'y,NS,13,2\n' +
+                'z,NS,15,2\n' +
+                'angle,NS,17,2';
             
             const blob = new Blob([templateContent], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             
             link.setAttribute('href', url);
-            link.setAttribute('download', 'field_settings_template.csv');
+            link.setAttribute('download', 'ble_data_format_template.csv');
             link.style.visibility = 'hidden';
             
             document.body.appendChild(link);
@@ -1737,47 +1894,75 @@
             log('已下載欄位設定範本');
         });
 
-        // 新增：解析欄位設定
-        function parseFieldSettings(csvContent) {
-            fieldSettings = [];
-            const lines = csvContent.split('\n');
+        // 新增過濾器相關函數
+        function addFilterCondition() {
+            const filterConditionsDiv = document.querySelector('.filter-conditions');
+            const newCondition = document.createElement('div');
+            newCondition.className = 'filter-condition';
             
-            for (let i = 0; i < lines.length; i++) {
-                const line = lines[i].trim();
-                if (!line) continue;
+            newCondition.innerHTML = `
+                <button class="remove-condition" onclick="removeFilterCondition(this)">×</button>
+                <div class="condition-row">
+                    <span>Byte:</span>
+                    <input type="number" class="byte-position" min="0" placeholder="位置">
+                    <span>如果是</span>
+                    <input type="text" class="byte-value" placeholder="16進制數值" pattern="[0-9A-Fa-f]{2}">
+                </div>
+                <div class="condition-operator">且</div>
+                <div class="condition-row">
+                    <span>Byte:</span>
+                    <input type="number" class="byte-position" min="0" placeholder="位置">
+                    <span>如果是</span>
+                    <input type="text" class="byte-value" placeholder="16進制數值" pattern="[0-9A-Fa-f]{2}">
+                </div>
+            `;
+            
+            filterConditionsDiv.appendChild(newCondition);
+        }
+
+        function removeFilterCondition(button) {
+            button.closest('.filter-condition').remove();
+        }
+
+        function clearFilterConditions() {
+            const filterConditionsDiv = document.querySelector('.filter-conditions');
+            filterConditionsDiv.innerHTML = '';
+        }
+
+        // 檢查是否符合過濾條件
+        function checkFilterConditions(hexData) {
+            const conditions = document.querySelectorAll('.filter-condition');
+            if (conditions.length === 0) return true; // 如果沒有設定條件，則收集所有資料
+            
+            const hexBytes = hexData.split(',');
+            
+            for (const condition of conditions) {
+                const bytePositions = condition.querySelectorAll('.byte-position');
+                const byteValues = condition.querySelectorAll('.byte-value');
                 
-                const parts = line.split(',');
-                if (parts.length !== 4) {
-                    log(`警告: 第 ${i+1} 行格式不正確，需要4個欄位 (欄位名稱,正負號標記,起始位元組,長度)`);
-                    continue;
+                let isValid = true;
+                
+                for (let i = 0; i < bytePositions.length; i++) {
+                    const position = parseInt(bytePositions[i].value);
+                    const expectedValue = byteValues[i].value.toUpperCase();
+                    
+                    if (isNaN(position) || !expectedValue) continue;
+                    
+                    if (position >= hexBytes.length || hexBytes[position] !== expectedValue) {
+                        isValid = false;
+                        break;
+                    }
                 }
                 
-                const name = parts[0].trim();
-                const signType = parts[1].trim().toUpperCase();
-                const startByte = parseInt(parts[2].trim());
-                const length = parseInt(parts[3].trim());
-                
-                if (signType !== 'S' && signType !== 'NS') {
-                    log(`警告: 第 ${i+1} 行的正負號標記不正確，應為 S 或 NS`);
-                    continue;
-                }
-                
-                if (isNaN(startByte) || isNaN(length)) {
-                    log(`警告: 第 ${i+1} 行的起始位元組或長度不是有效的數字`);
-                    continue;
-                }
-                
-                fieldSettings.push({
-                    name: name,
-                    signType: signType,
-                    startByte: startByte,
-                    length: length
-                });
+                if (isValid) return true;
             }
             
-            log(`已載入 ${fieldSettings.length} 個欄位設定`);
-            updateDataPreview();
+            return false;
         }
+
+        // 添加過濾器相關事件監聽器
+        document.getElementById('add-condition-btn').addEventListener('click', addFilterCondition);
+        document.getElementById('clear-conditions-btn').addEventListener('click', clearFilterConditions);
 
         // 修改數據處理邏輯
         function processFieldValue(hexBytes, setting) {
