@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BLE 測試工具</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Microsoft JhengHei', Arial, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            padding: 20px;
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .status {
+            margin: 15px 0;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            text-align: center;
+        }
+        
+        .connected {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #c8e6c9;
+        }
+        
+        .disconnected {
+            background-color: #ffebee;
+            color: #c62828;
+            border: 1px solid #ffcdd2;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+            justify-content: center;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+        }
+        
+        button:disabled {
+            background: #e0e0e0;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .info-container {
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+        }
+        
+        .info-item {
+            margin: 10px 0;
+            padding: 10px;
+            background-color: #fff;
+            border-radius: 6px;
+            border: 1px solid #e9ecef;
+        }
+        
+        .info-label {
+            font-weight: bold;
+            color: #495057;
+            margin-bottom: 5px;
+        }
+        
+        .info-value {
+            color: #212529;
+            word-break: break-all;
+        }
+        
+        .log-container {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .log-entry {
+            margin: 5px 0;
+            padding: 8px;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .log-time {
+            color: #6c757d;
+            font-size: 0.9em;
+            margin-right: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>BLE 測試工具</h1>
+        
+        <div class="status disconnected" id="connection-status">
+            狀態: 未連線
+        </div>
+        
+        <div class="button-group">
+            <button id="scan-btn">掃描 BLE 裝置</button>
+            <button id="disconnect-btn" disabled>斷線</button>
+        </div>
+        
+        <div class="info-container">
+            <div class="info-item">
+                <div class="info-label">裝置名稱:</div>
+                <div class="info-value" id="device-name">-</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">裝置 ID:</div>
+                <div class="info-value" id="device-id">-</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Service UUID:</div>
+                <div class="info-value" id="service-uuid">-</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">TX Characteristic UUID:</div>
+                <div class="info-value" id="tx-characteristic-uuid">-</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">RX Characteristic UUID:</div>
+                <div class="info-value" id="rx-characteristic-uuid">-</div>
+            </div>
+        </div>
+        
+        <div class="log-container" id="log-container"></div>
+    </div>
+
+    <script>
+        // 全域變數
+        let bluetoothDevice = null;
+        let gattServer = null;
+        let txCharacteristic = null;
+        let rxCharacteristic = null;
+        let isConnected = false;
+        let isScanning = false;
+        
+        // DOM 元素
+        const scanBtn = document.getElementById('scan-btn');
+        const disconnectBtn = document.getElementById('disconnect-btn');
+        const connectionStatus = document.getElementById('connection-status');
+        const deviceName = document.getElementById('device-name');
+        const deviceId = document.getElementById('device-id');
+        const serviceUuid = document.getElementById('service-uuid');
+        const txCharacteristicUuid = document.getElementById('tx-characteristic-uuid');
+        const rxCharacteristicUuid = document.getElementById('rx-characteristic-uuid');
+        const logContainer = document.getElementById('log-container');
+        
+        // 掃描按鈕點擊事件
+        scanBtn.addEventListener('click', async () => {
+            if (isScanning) {
+                log('正在掃描中，請稍候...');
+                return;
+            }
+            
+            try {
+                isScanning = true;
+                scanBtn.textContent = '掃描中...';
+                scanBtn.disabled = true;
+                
+                log('正在檢查 BLE 狀態...');
+                
+                if (!navigator.bluetooth) {
+                    throw new Error('您的瀏覽器不支援 Web Bluetooth API，請使用 Chrome 或 Edge 瀏覽器');
+                }
+                
+                const available = await navigator.bluetooth.getAvailability();
+                if (!available) {
+                    throw new Error('BLE 適配器不可用，請確保：\n1. 設備支援 BLE\n2. 藍牙已開啟\n3. 系統藍牙服務正在運行');
+                }
+                
+                log('BLE 狀態正常，開始掃描...');
+                
+                try {
+                    const options = {
+                        filters: [
+                            { name: 'CPS_v2_0_t1' }
+                        ],
+                        optionalServices: ['fe400001-b5a3-f393-e0a9-e50e24dcca9e']
+                    };
+                    
+                    log('正在搜尋 CPS_v2_0_t1 裝置...');
+                    log('請確保：');
+                    log('1. 裝置已開啟');
+                    log('2. 裝置在掃描範圍內');
+                    
+                    bluetoothDevice = await navigator.bluetooth.requestDevice(options);
+                    
+                    if (!bluetoothDevice) {
+                        log('未選擇任何 BLE 裝置');
+                        return;
+                    }
+                    
+                    log(`已選擇 BLE 裝置: ${bluetoothDevice.name || '未命名裝置'}`);
+                    log(`裝置 ID: ${bluetoothDevice.id}`);
+                    
+                    await connectToDevice(bluetoothDevice);
+                    
+                } catch (error) {
+                    if (error.name === 'NotFoundError') {
+                        log('錯誤：找不到 CPS_v2_0_t1 裝置');
+                        log('請檢查：');
+                        log('1. 裝置是否已開啟');
+                        log('2. 裝置是否在掃描範圍內');
+                    } else if (error.name === 'UserCancelledError') {
+                        log('使用者取消了裝置選擇');
+                        log('請重新點擊掃描按鈕並選擇裝置');
+                    } else {
+                        log(`BLE 掃描錯誤: ${error.message || error}`);
+                    }
+                }
+                
+            } catch (error) {
+                log(`BLE 掃描錯誤: ${error.message || error}`);
+            } finally {
+                isScanning = false;
+                scanBtn.textContent = '掃描 BLE 裝置';
+                scanBtn.disabled = false;
+            }
+        });
+        
+        // 斷線按鈕點擊事件
+        disconnectBtn.addEventListener('click', async () => {
+            if (bluetoothDevice && bluetoothDevice.gatt.connected) {
+                try {
+                    log('正在斷開 BLE 連線...');
+                    await bluetoothDevice.gatt.disconnect();
+                    log('已成功斷開 BLE 連線');
+                } catch (error) {
+                    log(`斷開連線時發生錯誤: ${error.message || error}`);
+                }
+            }
+        });
+        
+        // 連線到裝置
+        async function connectToDevice(device) {
+            try {
+                device.addEventListener('gattserverdisconnected', onDisconnected);
+                
+                log('正在連線到 BLE GATT 伺服器...');
+                gattServer = await device.gatt.connect();
+                
+                // 確保 GATT 伺服器已連線
+                if (!gattServer.connected) {
+                    throw new Error('GATT 伺服器未連線');
+                }
+                
+                log('正在獲取 BLE 服務...');
+                const service = await gattServer.getPrimaryService('fe400001-b5a3-f393-e0a9-e50e24dcca9e');
+                log('已連線到 BLE 服務');
+                
+                log('正在獲取特徵...');
+                txCharacteristic = await service.getCharacteristic('fe400002-b5a3-f393-e0a9-e50e24dcca9e');
+                log('已連線到 TX 特徵');
+                
+                rxCharacteristic = await service.getCharacteristic('fe400003-b5a3-f393-e0a9-e50e24dcca9e');
+                log('已連線到 RX 特徵');
+                
+                if (rxCharacteristic.properties.notify) {
+                    await rxCharacteristic.startNotifications();
+                    rxCharacteristic.addEventListener('characteristicvaluechanged', handleCharacteristicValueChanged);
+                    log('已啟用 RX 通知');
+                }
+                
+                isConnected = true;
+                updateConnectionStatus();
+                updateDeviceInfo();
+                
+                log('已成功連線到 BLE 裝置');
+                
+            } catch (error) {
+                log(`BLE 連線錯誤: ${error.message || error}`);
+                // 如果連線失敗，嘗試斷開連線
+                if (device.gatt.connected) {
+                    try {
+                        await device.gatt.disconnect();
+                    } catch (disconnectError) {
+                        log(`斷開連線時發生錯誤: ${disconnectError.message}`);
+                    }
+                }
+            }
+        }
+        
+        // 處理接收到的數據
+        function handleCharacteristicValueChanged(event) {
+            const value = event.target.value;
+            const decoder = new TextDecoder('utf-8');
+            const decodedValue = decoder.decode(value);
+            
+            let hexValue = '';
+            for (let i = 0; i < value.byteLength; i++) {
+                hexValue += value.getUint8(i).toString(16).padStart(2, '0').toUpperCase();
+                if (i < value.byteLength - 1) {
+                    hexValue += ',';
+                }
+            }
+            
+            log(`收到數據: ASCII: ${decodedValue} | HEX: ${hexValue}`);
+        }
+        
+        // 處理斷線事件
+        function onDisconnected() {
+            isConnected = false;
+            updateConnectionStatus();
+            clearDeviceInfo();
+            log('裝置已斷開連線');
+        }
+        
+        // 更新連線狀態
+        function updateConnectionStatus() {
+            if (isConnected) {
+                connectionStatus.textContent = '狀態: 已連線';
+                connectionStatus.classList.remove('disconnected');
+                connectionStatus.classList.add('connected');
+                
+                scanBtn.disabled = true;
+                disconnectBtn.disabled = false;
+            } else {
+                connectionStatus.textContent = '狀態: 未連線';
+                connectionStatus.classList.remove('connected');
+                connectionStatus.classList.add('disconnected');
+                
+                scanBtn.disabled = false;
+                disconnectBtn.disabled = true;
+            }
+        }
+        
+        // 更新裝置資訊
+        function updateDeviceInfo() {
+            deviceName.textContent = bluetoothDevice.name || '未命名裝置';
+            deviceId.textContent = bluetoothDevice.id;
+            serviceUuid.textContent = txCharacteristic.service.uuid;
+            txCharacteristicUuid.textContent = txCharacteristic.uuid;
+            rxCharacteristicUuid.textContent = rxCharacteristic.uuid;
+        }
+        
+        // 清除裝置資訊
+        function clearDeviceInfo() {
+            deviceName.textContent = '-';
+            deviceId.textContent = '-';
+            serviceUuid.textContent = '-';
+            txCharacteristicUuid.textContent = '-';
+            rxCharacteristicUuid.textContent = '-';
+        }
+        
+        // 記錄日誌
+        function log(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.classList.add('log-entry');
+            
+            const timeSpan = document.createElement('span');
+            timeSpan.classList.add('log-time');
+            timeSpan.textContent = `[${timestamp}] `;
+            
+            const messageSpan = document.createElement('span');
+            messageSpan.textContent = message;
+            
+            logEntry.appendChild(timeSpan);
+            logEntry.appendChild(messageSpan);
+            
+            logContainer.appendChild(logEntry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+        
+        // 初始化
+        log('BLE 測試工具已啟動');
+    </script>
+</body>
+</html>
