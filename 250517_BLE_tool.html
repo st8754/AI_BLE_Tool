@@ -1741,6 +1741,21 @@
                 // 更新接收資料顯示
                 receivedDataOutput.value += displayText + '\n\n';
                 receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
+
+                // 如果正在收集數據，將數據添加到 collectedData 陣列
+                if (isCollectingData) {
+                    // 檢查是否符合過濾條件
+                    if (checkFilterConditions(hexValue)) {
+                        const timestamp = new Date().toLocaleTimeString();
+                        collectedData.push({
+                            timestamp: timestamp,
+                            data: hexValue
+                        });
+                        
+                        // 更新數據預覽
+                        updateDataPreview();
+                    }
+                }
                 
             } catch (error) {
                 log(`處理通知資料時發生錯誤: ${error.message}`);
