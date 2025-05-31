@@ -1489,9 +1489,11 @@
                 
                 txCharacteristic.writeValue(bytes)
                     .then(() => {
-                        log(`已傳送指令: ${command.name} (長度: ${command.length}, 資料: ${command.data})`);
-                        sendDataInput.value += `已傳送指令: ${command.name} (長度: ${command.length}, 資料: ${command.data})\n`;
-                        sendDataInput.scrollTop = sendDataInput.scrollHeight;
+                        const timestamp = new Date().toLocaleTimeString();
+                        const logText = `[${timestamp}] [TX] HEX: ${command.data}\n[${timestamp}] [TX] 指令: ${command.name} (長度: ${command.length})`;
+                        receivedDataOutput.value += logText + '\n';
+                        receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
+                        log(logText);
                     })
                     .catch(error => {
                         log(`傳送指令時發生錯誤: ${error}`);
@@ -1612,13 +1614,25 @@
             try {
                 device.addEventListener('gattserverdisconnected', onDisconnected);
                 
-                log('正在連線到 BLE GATT 伺服器...');
+                const timestamp = new Date().toLocaleTimeString();
+                const statusText = `[${timestamp}] [STATUS] 正在連線到 BLE GATT 伺服器...`;
+                receivedDataOutput.value += statusText + '\n';
+                receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
+                log(statusText);
+                
                 gattServer = await device.gatt.connect();
                 
                 // 獲取所有可用的 BLE 服務
-                log('正在獲取所有可用的 BLE 服務...');
+                const statusText2 = `[${timestamp}] [STATUS] 正在獲取所有可用的 BLE 服務...`;
+                receivedDataOutput.value += statusText2 + '\n';
+                receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
+                log(statusText2);
+                
                 const services = await gattServer.getPrimaryServices();
-                log(`找到 ${services.length} 個 BLE 服務`);
+                const statusText3 = `[${timestamp}] [STATUS] 找到 ${services.length} 個 BLE 服務`;
+                receivedDataOutput.value += statusText3 + '\n';
+                receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
+                log(statusText3);
                 
                 // 遍歷所有服務並顯示其特徵
                 for (const service of services) {
@@ -1666,17 +1680,17 @@
                 
                 isConnected = true;
                 updateConnectionStatus();
-                log('已成功連線到 BLE 裝置');
+                const statusText4 = `[${timestamp}] [STATUS] 已成功連線到 BLE 裝置`;
+                receivedDataOutput.value += statusText4 + '\n';
+                receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
+                log(statusText4);
                 
             } catch (error) {
-                log(`BLE 連線錯誤: ${error.message || error}`);
-                if (error.name === 'NotFoundError') {
-                    log('找不到指定的 BLE 服務或特徵');
-                } else if (error.name === 'SecurityError') {
-                    log('沒有權限訪問該 BLE 設備');
-                } else if (error.name === 'NetworkError') {
-                    log('BLE 連線過程中發生網絡錯誤');
-                }
+                const timestamp = new Date().toLocaleTimeString();
+                const errorText = `[${timestamp}] [STATUS] BLE 連線錯誤: ${error.message || error}`;
+                receivedDataOutput.value += errorText + '\n';
+                receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
+                log(errorText);
             }
         }
         
@@ -1707,7 +1721,7 @@
                 }
                 
                 // 準備顯示的資料
-                let displayText = `[${new Date().toLocaleTimeString()}] HEX: ${hexValue}`;
+                let displayText = `[${new Date().toLocaleTimeString()}] [RX] HEX: ${hexValue}`;
                 
                 // 如果選擇了 both，則在下一行顯示 ASCII
                 if (selectedFormat === 'both') {
@@ -1721,15 +1735,12 @@
                             asciiText += '.';
                         }
                     }
-                    displayText += `\n[${new Date().toLocaleTimeString()}] ASCII: ${asciiText}`;
+                    displayText += `\n[${new Date().toLocaleTimeString()}] [RX] ASCII: ${asciiText}`;
                 }
                 
                 // 更新接收資料顯示
-                receivedDataOutput.value += displayText + '\n';
+                receivedDataOutput.value += displayText + '\n\n';
                 receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
-                
-                // 更新 log
-                log(`已接收資料: ${displayText}`);
                 
             } catch (error) {
                 log(`處理通知資料時發生錯誤: ${error.message}`);
@@ -1740,7 +1751,11 @@
         function onDisconnected() {
             isConnected = false;
             updateConnectionStatus();
-            log('裝置已斷開連線');
+            const timestamp = new Date().toLocaleTimeString();
+            const statusText = `[${timestamp}] [STATUS] 裝置已斷開連線`;
+            receivedDataOutput.value += statusText + '\n';
+            receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
+            log(statusText);
             
             // Stop data collection if it's running
             if (isCollectingData) {
@@ -2343,13 +2358,17 @@
                 }
                 
                 // Log the sent data
+                const timestamp = new Date().toLocaleTimeString();
                 if (selectedFormat === 'ascii') {
                     // Convert to hex for logging
                     let hexValue = '';
                     for (let i = 0; i < bytes.length; i++) {
                         hexValue += bytes[i].toString(16).padStart(2, '0').toUpperCase();
                     }
-                    log(`已傳送資料: ASCII: ${data} | HEX: ${hexValue}`);
+                    const logText = `[${timestamp}] [TX] ASCII: ${data} | HEX: ${hexValue}`;
+                    receivedDataOutput.value += logText + '\n';
+                    receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
+                    log(logText);
                 } else {
                     // Convert to ASCII for logging if possible
                     const decoder = new TextDecoder('utf-8');
@@ -2363,7 +2382,10 @@
                     } catch {
                         asciiValue = '(無法顯示的 ASCII)';
                     }
-                    log(`已傳送資料: ASCII: ${asciiValue} | HEX: ${data}`);
+                    const logText = `[${timestamp}] [TX] ASCII: ${asciiValue} | HEX: ${data}`;
+                    receivedDataOutput.value += logText + '\n';
+                    receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
+                    log(logText);
                 }
                 
                 // Clear the input after sending
@@ -2580,11 +2602,24 @@
         disconnectBtn.addEventListener('click', async () => {
             if (bluetoothDevice && bluetoothDevice.gatt.connected) {
                 try {
-                    log('正在斷開 BLE 連線...');
+                    const timestamp = new Date().toLocaleTimeString();
+                    const statusText = `[${timestamp}] [STATUS] 正在斷開 BLE 連線...`;
+                    receivedDataOutput.value += statusText + '\n';
+                    receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
+                    log(statusText);
+                    
                     await bluetoothDevice.gatt.disconnect();
-                    log('已成功斷開 BLE 連線');
+                    
+                    const statusText2 = `[${timestamp}] [STATUS] 已成功斷開 BLE 連線`;
+                    receivedDataOutput.value += statusText2 + '\n';
+                    receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
+                    log(statusText2);
                 } catch (error) {
-                    log(`斷開連線時發生錯誤: ${error.message || error}`);
+                    const timestamp = new Date().toLocaleTimeString();
+                    const errorText = `[${timestamp}] [STATUS] 斷開連線時發生錯誤: ${error.message || error}`;
+                    receivedDataOutput.value += errorText + '\n';
+                    receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
+                    log(errorText);
                 }
             }
         });
