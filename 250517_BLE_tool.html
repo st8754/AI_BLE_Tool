@@ -258,38 +258,6 @@
             background-color: #fff;
         }
         
-        .advanced-settings {
-            margin: 20px 0;
-            padding: 20px;
-            border: 2px solid #fad0c4;
-            border-radius: 8px;
-            background-color: #fff5f0;
-            display: none;
-        }
-        
-        .advanced-settings.visible {
-            display: block;
-        }
-        
-        .advanced-toggle {
-            display: flex;
-            align-items: center;
-            margin: 15px 0;
-            cursor: pointer;
-            user-select: none;
-            color: #ff7e67;
-            font-weight: bold;
-        }
-        
-        .advanced-toggle-icon {
-            margin-right: 10px;
-            transition: transform 0.3s ease;
-        }
-        
-        .advanced-toggle.open .advanced-toggle-icon {
-            transform: rotate(90deg);
-        }
-        
         .two-column {
             display: flex;
             gap: 25px;
@@ -714,28 +682,6 @@
                     <div id="device-list" class="device-list"></div>
                 </div>
                 
-                <div class="advanced-toggle" id="advanced-toggle">
-                    <span class="advanced-toggle-icon">▶</span>
-                    <span>進階設定 UUID</span>
-                </div>
-                
-                <div class="advanced-settings" id="advanced-settings">
-                    <div class="form-group">
-                        <label for="service-uuid">Service UUID:</label>
-                        <input type="text" id="service-uuid" placeholder="6E400001-B5A3-F393-E0A9-E50E24DCCA9E">
-                    </div>
-                    
-                    <div class="form-group">
-                        <label for="tx-characteristic-uuid">TX Characteristic UUID:</label>
-                        <input type="text" id="tx-characteristic-uuid" placeholder="6E400003-B5A3-F393-E0A9-E50E24DCCA9E">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="rx-characteristic-uuid">RX Characteristic UUID:</label>
-                        <input type="text" id="rx-characteristic-uuid" placeholder="6E400002-B5A3-F393-E0A9-E50E24DCCA9E">
-                    </div>
-                </div>
-                
                 <button id="connect-btn">連線</button>
                 <button id="disconnect-btn" disabled>斷線</button>
                 
@@ -1004,11 +950,6 @@
         const downloadBtn = document.getElementById('download-btn');
         const collectionStatus = document.getElementById('collection-status');
         const dataPreview = document.getElementById('data-preview');
-        const serviceUuidInput = document.getElementById('service-uuid');
-        const txCharacteristicUuidInput = document.getElementById('tx-characteristic-uuid');
-        const rxCharacteristicUuidInput = document.getElementById('rx-characteristic-uuid');
-        const advancedToggle = document.getElementById('advanced-toggle');
-        const advancedSettings = document.getElementById('advanced-settings');
         const customCommandsRadio = document.getElementById('custom-commands');
         const manualInputRadio = document.getElementById('manual-input');
         const customCommandsSection = document.getElementById('custom-commands-section');
@@ -1221,12 +1162,6 @@
             log('已下載指令範本');
         });
         
-        // Advanced settings toggle
-        advancedToggle.addEventListener('click', () => {
-            advancedSettings.classList.toggle('visible');
-            advancedToggle.classList.toggle('open');
-        });
-        
         // Tab navigation
         const tabs = document.querySelectorAll('.tab');
         const pages = document.querySelectorAll('.page');
@@ -1277,10 +1212,9 @@
                 
                 log('BLE 狀態正常，開始掃描...');
                 
-                // 設置 BLE 掃描選項
+                // 修改掃描選項，移除 UUID 過濾
                 const options = {
-                    acceptAllDevices: true,
-                    optionalServices: [(serviceUuidInput.value.trim() || '6e400001-b5a3-f393-e0a9-e50e24dcca9e').toLowerCase()]
+                    acceptAllDevices: true
                 };
                 
                 // 顯示 BLE 設備選擇對話框
@@ -1322,92 +1256,52 @@
                 gattServer = await device.gatt.connect();
                 
                 // 獲取所有可用的 BLE 服務
-                log('正在獲取可用 BLE 服務...');
+                log('正在獲取所有可用的 BLE 服務...');
                 const services = await gattServer.getPrimaryServices();
                 log(`找到 ${services.length} 個 BLE 服務`);
                 
-                // 顯示所有可用的 BLE 服務
-                services.forEach(service => {
-                    log(`可用 BLE 服務: ${service.uuid}`);
-                });
-                
-                // 使用進階設定中的 UUID 或預設值
-                const serviceUuid = (serviceUuidInput.value.trim() || '6e400001-b5a3-f393-e0a9-e50e24dcca9e').toLowerCase();
-                const txCharacteristicUuid = (txCharacteristicUuidInput.value.trim() || '6e400002-b5a3-f393-e0a9-e50e24dcca9e').toLowerCase();
-                const rxCharacteristicUuid = (rxCharacteristicUuidInput.value.trim() || '6e400003-b5a3-f393-e0a9-e50e24dcca9e').toLowerCase();
-                
-                // 驗證 UUID 格式
-                const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-                if (!uuidRegex.test(serviceUuid)) {
-                    throw new Error('BLE Service UUID 格式不正確');
-                }
-                if (!uuidRegex.test(txCharacteristicUuid)) {
-                    throw new Error('BLE TX Characteristic UUID 格式不正確');
-                }
-                if (!uuidRegex.test(rxCharacteristicUuid)) {
-                    throw new Error('BLE RX Characteristic UUID 格式不正確');
-                }
-                
-                // 嘗試連線到指定的 BLE 服務
-                log(`正在連線到 BLE 服務 (${serviceUuid})...`);
-                let service;
-                try {
-                    service = await gattServer.getPrimaryService(serviceUuid);
-                } catch (error) {
-                    log(`無法連線到指定 BLE 服務 (${serviceUuid})`);
-                    log(`錯誤詳情: ${error.message}`);
-                    log('請確認：');
-                    log('1. UUID 格式是否正確');
-                    log('2. 裝置是否支援該服務');
-                    log('3. 裝置是否在範圍內');
-                    throw error;
-                }
-                
-                // 連線到 TX 特徵（用於發送數據）
-                if (txCharacteristicUuid) {
-                    log(`正在連線到 BLE TX 特徵 (${txCharacteristicUuid})...`);
-                    try {
-                        txCharacteristic = await service.getCharacteristic(txCharacteristicUuid);
+                // 遍歷所有服務並顯示其特徵
+                for (const service of services) {
+                    log(`\n服務 UUID: ${service.uuid}`);
+                    
+                    // 獲取該服務的所有特徵
+                    const characteristics = await service.getCharacteristics();
+                    log(`此服務有 ${characteristics.length} 個特徵`);
+                    
+                    // 遍歷所有特徵並顯示其屬性
+                    for (const characteristic of characteristics) {
+                        const properties = characteristic.properties;
+                        log(`特徵 UUID: ${characteristic.uuid}`);
+                        log(`特徵屬性: ${JSON.stringify(properties)}`);
                         
-                        // 檢查 TX characteristic 的屬性
-                        const txProperties = txCharacteristic.properties;
-                        log(`TX Characteristic 屬性: ${JSON.stringify(txProperties)}`);
-                        
-                        if (!txProperties.write && !txProperties.writeWithoutResponse) {
-                            log('警告: TX Characteristic 不支援寫入操作！');
-                            log('請確認是否使用了正確的 UUID，或檢查裝置是否支援寫入操作。');
+                        // 如果特徵支援 notify，自動啟用
+                        if (properties.notify) {
+                            try {
+                                await characteristic.startNotifications();
+                                characteristic.addEventListener('characteristicvaluechanged', handleCharacteristicValueChanged);
+                                log(`已自動啟用 notify 功能: ${characteristic.uuid}`);
+                                
+                                // 儲存支援 notify 的特徵
+                                rxCharacteristic = characteristic;
+                            } catch (notifyError) {
+                                log(`啟用 notify 時發生錯誤: ${notifyError.message}`);
+                            }
                         }
                         
-                        log('已連線到 BLE TX 特徵');
-                    } catch (error) {
-                        log(`無法連線到 BLE TX 特徵，請確認特徵 UUID 是否正確`);
-                        throw error;
+                        // 如果特徵支援寫入，儲存為 TX 特徵
+                        if (properties.write || properties.writeWithoutResponse) {
+                            txCharacteristic = characteristic;
+                            log(`已設定為 TX 特徵: ${characteristic.uuid}`);
+                        }
                     }
                 }
-
-                // 連線到 RX 特徵（用於接收數據）
-                if (rxCharacteristicUuid) {
-                    log(`正在連線到 BLE RX 特徵 (${rxCharacteristicUuid})...`);
-                    try {
-                        rxCharacteristic = await service.getCharacteristic(rxCharacteristicUuid);
-                        
-                        // 檢查 RX characteristic 的屬性
-                        const rxProperties = rxCharacteristic.properties;
-                        log(`RX Characteristic 屬性: ${JSON.stringify(rxProperties)}`);
-                        
-                        // 啟用 RX 特徵的通知
-                        if (rxCharacteristic.properties.notify) {
-                            await rxCharacteristic.startNotifications();
-                            rxCharacteristic.addEventListener('characteristicvaluechanged', handleCharacteristicValueChanged);
-                            log('已啟用 BLE RX 通知');
-                        } else {
-                            log('警告: RX Characteristic 不支援通知功能！');
-                        }
-                        log('已連線到 BLE RX 特徵');
-                    } catch (error) {
-                        log(`無法連線到 BLE RX 特徵，請確認特徵 UUID 是否正確`);
-                        throw error;
-                    }
+                
+                if (!rxCharacteristic) {
+                    log('警告: 未找到支援 notify 的特徵');
+                }
+                
+                if (!txCharacteristic) {
+                    log('警告: 未找到支援寫入的特徵');
                 }
                 
                 isConnected = true;
