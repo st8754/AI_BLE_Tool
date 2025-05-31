@@ -1280,7 +1280,7 @@
                 // 設置 BLE 掃描選項
                 const options = {
                     acceptAllDevices: true,
-                    optionalServices: ['6e400001-b5a3-f393-e0a9-e50e24dcca9e'] // 預設的 BLE 服務 UUID
+                    optionalServices: [(serviceUuidInput.value.trim() || '6e400001-b5a3-f393-e0a9-e50e24dcca9e').toLowerCase()]
                 };
                 
                 // 顯示 BLE 設備選擇對話框
@@ -1354,7 +1354,12 @@
                 try {
                     service = await gattServer.getPrimaryService(serviceUuid);
                 } catch (error) {
-                    log(`無法連線到指定 BLE 服務，請確認服務 UUID 是否正確`);
+                    log(`無法連線到指定 BLE 服務 (${serviceUuid})`);
+                    log(`錯誤詳情: ${error.message}`);
+                    log('請確認：');
+                    log('1. UUID 格式是否正確');
+                    log('2. 裝置是否支援該服務');
+                    log('3. 裝置是否在範圍內');
                     throw error;
                 }
                 
