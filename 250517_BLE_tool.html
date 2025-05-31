@@ -265,11 +265,44 @@
         }
         
         .column {
-            flex: 1;
             background-color: #fff;
             padding: 20px;
             border-radius: 8px;
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .send-column {
+            flex: 1;
+        }
+        
+        .receive-column {
+            flex: 2;  /* 接收區域佔用更多空間 */
+        }
+        
+        #received-data {
+            height: 400px;  /* 增加接收區域的高度 */
+            font-family: 'Consolas', 'Microsoft JhengHei', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        
+        .format-selector {
+            display: flex;
+            align-items: center;
+            margin: 15px 0;
+            gap: 20px;
+        }
+        
+        .format-selector label {
+            display: inline-flex;
+            align-items: center;
+            cursor: pointer;
+            color: #666;
+        }
+        
+        .format-selector input {
+            width: auto;
+            margin-right: 5px;
         }
         
         .command-settings {
@@ -337,26 +370,6 @@
         
         .file-input {
             margin: 15px 0;
-        }
-        
-        .format-selector {
-            display: flex;
-            align-items: center;
-            margin: 15px 0;
-            gap: 20px;
-        }
-        
-        .format-selector label {
-            margin-right: 15px;
-            display: inline-flex;
-            align-items: center;
-            font-weight: normal;
-            color: #666;
-        }
-        
-        .format-selector input {
-            width: auto;
-            margin-right: 5px;
         }
         
         .command-header {
@@ -743,7 +756,7 @@
                 
                 <!-- Two Column Layout for Send/Receive -->
                 <div class="two-column">
-                    <div class="column">
+                    <div class="column send-column">
                         <div class="form-group">
                             <div class="label-with-button">
                                 <label for="send-data">傳送資料:</label>
@@ -762,7 +775,7 @@
                         </div>
                     </div>
                     
-                    <div class="column">
+                    <div class="column receive-column">
                         <div class="form-group">
                             <div class="label-with-button">
                                 <label for="received-data">接收資料:</label>
@@ -770,10 +783,10 @@
                             </div>
                             <div class="format-selector">
                                 <label>
-                                    <input type="radio" name="receive-format" value="ascii" checked> ASCII
+                                    <input type="radio" name="receive-format" value="hex" checked> 16進制
                                 </label>
                                 <label>
-                                    <input type="radio" name="receive-format" value="hex"> 16進制
+                                    <input type="radio" name="receive-format" value="both"> 16進制 + ASCII
                                 </label>
                             </div>
                             <textarea id="received-data" readonly></textarea>
@@ -1212,7 +1225,7 @@
                 
                 log('BLE 狀態正常，開始掃描...');
                 
-                // 修改掃描選項，移除 UUID 過濾
+                // 使用原本的掃描選項
                 const options = {
                     acceptAllDevices: true
                 };
@@ -1247,7 +1260,7 @@
             }
         });
         
-        // Connect to selected BLE device
+        // 恢復原本的連線函數
         async function connectToDevice(device) {
             try {
                 device.addEventListener('gattserverdisconnected', onDisconnected);
@@ -1322,51 +1335,58 @@
         
         // Handle received data
         function handleCharacteristicValueChanged(event) {
-            const value = event.target.value;
-            const decoder = new TextDecoder('utf-8');
-            const decodedValue = decoder.decode(value);
-            
-            // Get hex representation with commas
-            let hexValue = '';
-            for (let i = 0; i < value.byteLength; i++) {
-                hexValue += value.getUint8(i).toString(16).padStart(2, '0').toUpperCase();
-                if (i < value.byteLength - 1) {
-                    hexValue += ',';
+            try {
+                const value = event.target.value;
+                const decoder = new TextDecoder('utf-8');
+                const decodedValue = decoder.decode(value);
+                
+                // Get hex representation with commas
+                let hexValue = '';
+                for (let i = 0; i < value.byteLength; i++) {
+                    hexValue += value.getUint8(i).toString(16).padStart(2, '0').toUpperCase();
+                    if (i < value.byteLength - 1) {
+                        hexValue += ',';
+                    }
                 }
-            }
-            
-            const timestamp = new Date().toISOString();
-            
-            // 檢查是否符合過濾條件
-            if (isCollectingData && checkFilterConditions(hexValue)) {
-                collectedData.push({
-                    timestamp: timestamp,
-                    data: hexValue
-                });
-                updateDataPreview();
-            }
-            
-            // 更新接收資料顯示
-            const formatRadios = document.getElementsByName('receive-format');
-            let selectedFormat = 'ascii';
-            for (const radio of formatRadios) {
-                if (radio.checked) {
-                    selectedFormat = radio.value;
-                    break;
+                
+                // 檢查是否要顯示 ASCII
+                const formatRadios = document.getElementsByName('receive-format');
+                let selectedFormat = 'hex';
+                for (const radio of formatRadios) {
+                    if (radio.checked) {
+                        selectedFormat = radio.value;
+                        break;
+                    }
                 }
+                
+                // 準備顯示的資料
+                let displayText = `[${new Date().toLocaleTimeString()}] HEX: ${hexValue}`;
+                
+                // 如果選擇了 both，則在下一行顯示 ASCII
+                if (selectedFormat === 'both') {
+                    // 檢查是否為可打印的 ASCII 字符
+                    let asciiText = '';
+                    for (let i = 0; i < value.byteLength; i++) {
+                        const byteValue = value.getUint8(i);
+                        if (byteValue >= 32 && byteValue <= 126) {
+                            asciiText += String.fromCharCode(byteValue);
+                        } else {
+                            asciiText += '.';
+                        }
+                    }
+                    displayText += `\n[${new Date().toLocaleTimeString()}] ASCII: ${asciiText}`;
+                }
+                
+                // 更新接收資料顯示
+                receivedDataOutput.value += displayText + '\n';
+                receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
+                
+                // 更新 log
+                log(`已接收資料: ${displayText}`);
+                
+            } catch (error) {
+                log(`處理通知資料時發生錯誤: ${error.message}`);
             }
-            
-            let receivedText;
-            if (selectedFormat === 'ascii') {
-                receivedText = decodedValue;
-            } else {
-                receivedText = hexValue;
-            }
-            
-            receivedDataOutput.value += receivedText + '\n';
-            receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
-            
-            log(`已接收資料: ASCII: ${decodedValue} | HEX: ${hexValue}`);
         }
         
         // Handle disconnection
