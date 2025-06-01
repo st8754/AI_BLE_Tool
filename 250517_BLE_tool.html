@@ -1622,7 +1622,6 @@
                 
                 gattServer = await device.gatt.connect();
                 
-                // 獲取所有可用的 BLE 服務
                 const statusText2 = `[${timestamp}] [STATUS] 正在獲取所有可用的 BLE 服務...`;
                 receivedDataOutput.value += statusText2 + '\n';
                 receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
@@ -1742,6 +1741,9 @@
                 receivedDataOutput.value += displayText + '\n\n';
                 receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
 
+                // 同時記錄到 log
+                log(displayText);
+
                 // 如果正在收集數據，將數據添加到 collectedData 陣列
                 if (isCollectingData) {
                     // 檢查是否符合過濾條件
@@ -1808,15 +1810,22 @@
             const logEntry = document.createElement('div');
             logEntry.classList.add('log-entry');
             
-            const timeSpan = document.createElement('span');
-            timeSpan.classList.add('log-time');
-            timeSpan.textContent = `[${timestamp}] `;
-            
-            const messageSpan = document.createElement('span');
-            messageSpan.textContent = message;
-            
-            logEntry.appendChild(timeSpan);
-            logEntry.appendChild(messageSpan);
+            // 檢查是否為 TX 或 RX 訊息
+            if (message.includes('[TX]') || message.includes('[RX]')) {
+                // 直接使用原始訊息，因為它已經包含了正確的格式
+                logEntry.innerHTML = message;
+            } else {
+                // 對於其他類型的訊息，添加時間戳記
+                const timeSpan = document.createElement('span');
+                timeSpan.classList.add('log-time');
+                timeSpan.textContent = `[${timestamp}] `;
+                
+                const messageSpan = document.createElement('span');
+                messageSpan.textContent = message;
+                
+                logEntry.appendChild(timeSpan);
+                logEntry.appendChild(messageSpan);
+            }
             
             logContainer.appendChild(logEntry);
             logContainer.scrollTop = logContainer.scrollHeight;
