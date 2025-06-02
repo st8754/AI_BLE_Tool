@@ -1541,6 +1541,20 @@
                     page.classList.remove('active');
                     if (page.id === tabId) {
                         page.classList.add('active');
+                        
+                        // 如果切換到數據蒐集畫面，自動選擇自定義欄位設定
+                        if (tabId === 'data') {
+                            const customRadio = document.querySelector('input[name="display-format"][value="custom"]');
+                            if (customRadio) {
+                                customRadio.checked = true;
+                                fieldSettingsDiv.style.display = 'block';
+                                // 確保在切換到數據蒐集畫面時立即更新顯示
+                                setTimeout(() => {
+                                    updateDataPreview();
+                                    updateFieldSelector();
+                                }, 0);
+                            }
+                        }
                     }
                 });
             });
@@ -1744,19 +1758,27 @@
                 // 同時記錄到 log
                 log(displayText);
 
-                // 如果正在收集數據，將數據添加到 collectedData 陣列
-                if (isCollectingData) {
-                    // 檢查是否符合過濾條件
-                    if (checkFilterConditions(hexValue)) {
-                        const timestamp = new Date().toLocaleTimeString();
-                        collectedData.push({
-                            timestamp: timestamp,
-                            data: hexValue
-                        });
-                        
-                        // 更新數據預覽
-                        updateDataPreview();
+                // 檢查是否符合過濾條件
+                if (checkFilterConditions(hexValue)) {
+                    const timestamp = new Date().toLocaleTimeString();
+                    const dataEntry = {
+                        timestamp: timestamp,
+                        data: hexValue
+                    };
+
+                    // 如果正在收集數據，將數據添加到 collectedData 陣列
+                    if (isCollectingData) {
+                        collectedData.push(dataEntry);
+                    } else {
+                        // 如果沒有在收集數據，限制數量為最新的 10 筆
+                        collectedData.push(dataEntry);
+                        if (collectedData.length > 10) {
+                            collectedData.shift(); // 移除最舊的數據
+                        }
                     }
+
+                    // 更新數據預覽和圖表
+                    updateDataPreview();
                 }
                 
             } catch (error) {
