@@ -1624,10 +1624,6 @@
                 '# Service UUID: 6e400001-b5a3-f393-e0a9-e50e24dcca9e\n' +
                 '# RX UUID: 6e400002-b5a3-f393-e0a9-e50e24dcca9e\n' +
                 '# TX UUID: 6e400003-b5a3-f393-e0a9-e50e24dcca9e\n\n' +
-                '# BLE 指令範本\n' +
-                '# 格式: 名稱,長度(16進制),Data(16進制，每個 byte 用逗號分隔)\n' +
-                '開啟工程模式,03,50,00,50\n' +
-                '關閉工程模式,03,50,01,51\n\n' +
                 '# BLE 數據格式範本\n' +
                 '# 格式: 欄位名稱,正負號標記(S/NS),起始位元組,長度\n' +
                 'var1,S,2,3\n' +
@@ -1637,7 +1633,11 @@
                 'x,NS,11,2\n' +
                 'y,NS,13,2\n' +
                 'z,NS,15,2\n' +
-                'angle,NS,17,2';
+                'angle,NS,17,2\n\n' +
+                '# BLE 指令範本\n' +
+                '# 格式: 名稱,長度(16進制),Data(16進制，每個 byte 用逗號分隔)\n' +
+                '開啟工程模式,03,50,00,50\n' +
+                '關閉工程模式,03,50,01,51';
             
             const blob = new Blob([templateContent], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
