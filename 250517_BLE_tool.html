@@ -1929,10 +1929,10 @@
                         collectedData.push(dataEntry);
                         log(`[${timestamp}] [DATA] 已收集數據: ${hexValue}`);
                     } else {
-                        // 如果沒有在收集數據，限制數量為最新的 10 筆
+                        // 如果沒有在收集數據，只保留最新的 100 筆
                         collectedData.push(dataEntry);
-                        if (collectedData.length > 10) {
-                            collectedData.shift(); // 移除最舊的數據
+                        if (collectedData.length > 100) {
+                            collectedData.shift();
                         }
                     }
 
