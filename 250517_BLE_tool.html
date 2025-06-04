@@ -1405,19 +1405,39 @@
             commandList = [];
             const lines = csvContent.split('\n');
             let isFieldSection = false;
+            let isUuidSection = false;
+            let serviceUuid = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';  // 預設值
+            let rxUuid = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';      // 預設值
+            let txUuid = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';      // 預設值
             
             for (let i = 0; i < lines.length; i++) {
                 const line = lines[i].trim();
                 if (!line) continue;
                 
-                // 檢查是否進入數據格式部分
-                if (line === '# BLE 數據格式範本') {
-                    isFieldSection = true;
+                // 檢查是否進入 UUID 設定部分
+                if (line === '# BLE UUID 設定') {
+                    isUuidSection = true;
                     continue;
                 }
                 
+                // 檢查是否進入數據格式部分
+                if (line === '# BLE 數據格式範本') {
+                    isFieldSection = true;
+                    isUuidSection = false;
+                    continue;
+                }
+                
+                // 處理 UUID 設定
+                if (isUuidSection && line.startsWith('# Service UUID:')) {
+                    serviceUuid = line.split(':')[1].trim();
+                } else if (isUuidSection && line.startsWith('# RX UUID:')) {
+                    rxUuid = line.split(':')[1].trim();
+                } else if (isUuidSection && line.startsWith('# TX UUID:')) {
+                    txUuid = line.split(':')[1].trim();
+                }
+                
                 // 如果還沒到數據格式部分，處理指令
-                if (!isFieldSection) {
+                if (!isFieldSection && !isUuidSection) {
                     // 跳過註解行
                     if (line.startsWith('#')) continue;
                     
@@ -1450,7 +1470,7 @@
                         length: length,
                         data: data
                     });
-                } else {
+                } else if (isFieldSection) {
                     // 處理數據格式部分
                     // 跳過註解行
                     if (line.startsWith('#')) continue;
@@ -1485,6 +1505,9 @@
                 }
             }
             
+            // 更新 UUID 設定
+            updateUuidSettings(serviceUuid, rxUuid, txUuid);
+            
             updateCommandList();
             log(`已載入 ${commandList.length} 個指令`);
             
@@ -1495,6 +1518,21 @@
                 updateDataPreview();
                 updateChart();
             }
+        }
+        
+        // 新增：更新 UUID 設定的函數
+        function updateUuidSettings(serviceUuid, rxUuid, txUuid) {
+            // 將 UUID 設定存儲在全局變量中
+            window.bleUuidSettings = {
+                serviceUuid: serviceUuid,
+                rxUuid: rxUuid,
+                txUuid: txUuid
+            };
+            
+            log(`已更新 UUID 設定：
+            Service UUID: ${serviceUuid}
+            RX UUID: ${rxUuid}
+            TX UUID: ${txUuid}`);
         }
         
         // Update command list in UI
@@ -1565,9 +1603,9 @@
         downloadTemplateBtn.addEventListener('click', () => {
             const templateContent = 
                 '# BLE UUID 設定\n' +
-                '# Service UUID: 6e400001-b5a3-f393-e0a9-e50e24dcca9e\n' +
-                '# RX UUID: 6e400002-b5a3-f393-e0a9-e50e24dcca9e\n' +
-                '# TX UUID: 6e400003-b5a3-f393-e0a9-e50e24dcca9e\n\n' +
+                '# Service UUID: 您的服務 UUID\n' +
+                '# RX UUID: 您的 RX UUID\n' +
+                '# TX UUID: 您的 TX UUID\n\n' +
                 '# BLE 指令範本\n' +
                 '# 格式: 名稱,長度(16進制),Data(16進制，每個 byte 用逗號分隔)\n' +
                 '開啟工程模式,03,50,00,50\n' +
@@ -1662,11 +1700,11 @@
                 
                 log('BLE 狀態正常，開始掃描...');
                 
-                // 使用特定的 UUID 服務
+                // 使用設定的 UUID 服務
                 const options = {
                     acceptAllDevices: true,
                     optionalServices: [
-                        '6e400001-b5a3-f393-e0a9-e50e24dcca9e'  // Nordic UART Service
+                        window.bleUuidSettings?.serviceUuid || '6e400001-b5a3-f393-e0a9-e50e24dcca9e'  // 使用設定的 UUID 或預設值
                     ]
                 };
                 
@@ -1700,7 +1738,7 @@
             }
         });
         
-        // 恢復原本的連線函數
+        // 修改連線函數
         async function connectToDevice(device) {
             try {
                 device.addEventListener('gattserverdisconnected', onDisconnected);
@@ -1713,16 +1751,21 @@
                 
                 gattServer = await device.gatt.connect();
                 
-                const statusText2 = `[${timestamp}] [STATUS] 正在獲取 Nordic UART 服務...`;
+                const statusText2 = `[${timestamp}] [STATUS] 正在獲取服務...`;
                 receivedDataOutput.value += statusText2 + '\n';
                 receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
                 log(statusText2);
                 
-                // 獲取特定的 Nordic UART 服務
-                const service = await gattServer.getPrimaryService('6e400001-b5a3-f393-e0a9-e50e24dcca9e');
+                // 使用設定的 UUID 獲取服務
+                const serviceUuid = window.bleUuidSettings?.serviceUuid || '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+                const service = await gattServer.getPrimaryService(serviceUuid);
+                
+                // 使用設定的 UUID 獲取特徵
+                const rxUuid = window.bleUuidSettings?.rxUuid || '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+                const txUuid = window.bleUuidSettings?.txUuid || '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
                 
                 // 獲取 RX 特徵（用於發送數據）
-                rxCharacteristic = await service.getCharacteristic('6e400002-b5a3-f393-e0a9-e50e24dcca9e');
+                rxCharacteristic = await service.getCharacteristic(rxUuid);
                 
                 // 檢查 RX 特徵的屬性
                 const rxProperties = rxCharacteristic.properties;
@@ -1731,7 +1774,7 @@
                 }
                 
                 // 獲取 TX 特徵（用於接收數據）
-                txCharacteristic = await service.getCharacteristic('6e400003-b5a3-f393-e0a9-e50e24dcca9e');
+                txCharacteristic = await service.getCharacteristic(txUuid);
                 
                 // 檢查 TX 特徵是否支援通知
                 const txProperties = txCharacteristic.properties;
