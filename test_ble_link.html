@@ -221,7 +221,7 @@
                         filters: [
                             { name: 'CPS_v2_0_t1' }
                         ],
-                        optionalServices: ['fe400001-b5a3-f393-e0a9-e50e24dcca9e']
+                        optionalServices: [serviceUuid, txUuid, rxUuid]
                     };
                     
                     log('正在搜尋 CPS_v2_0_t1 裝置...');
@@ -291,14 +291,14 @@
                 }
                 
                 log('正在獲取 BLE 服務...');
-                const service = await gattServer.getPrimaryService('fe400001-b5a3-f393-e0a9-e50e24dcca9e');
+                const service = await gattServer.getPrimaryService(serviceUuid);
                 log('已連線到 BLE 服務');
                 
                 log('正在獲取特徵...');
-                txCharacteristic = await service.getCharacteristic('fe400002-b5a3-f393-e0a9-e50e24dcca9e');
+                txCharacteristic = await service.getCharacteristic(txUuid);
                 log('已連線到 TX 特徵');
                 
-                rxCharacteristic = await service.getCharacteristic('fe400003-b5a3-f393-e0a9-e50e24dcca9e');
+                rxCharacteristic = await service.getCharacteristic(rxUuid);
                 log('已連線到 RX 特徵');
                 
                 if (rxCharacteristic.properties.notify) {
