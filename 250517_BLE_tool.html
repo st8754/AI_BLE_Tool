@@ -1009,6 +1009,118 @@
             height: 100%;
             overflow-y: auto;
         }
+        @media (max-width: 768px) {
+            body { padding: 10px; }
+
+            header h1 { font-size: 1.4em; }
+            .author, .version { font-size: 0.85em; }
+
+            .content { padding: 15px; }
+
+            .tabs {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            .tab {
+                flex: 0 0 auto;
+                padding: 12px 14px;
+                font-size: 0.9em;
+            }
+
+            .main-layout {
+                flex-direction: column;
+                gap: 12px;
+                height: auto;
+                min-height: auto;
+            }
+
+            .left-panel, .right-panel {
+                min-width: 0;
+                width: 100%;
+            }
+
+            .command-settings, .receive-column {
+                padding: 12px;
+            }
+
+            .format-selector, .button-group {
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+
+            #send-data, #received-data {
+                height: 220px;
+                font-size: 13px;
+                line-height: 1.45;
+            }
+
+            .log-container {
+                height: 220px;
+            }
+
+            .data-row, .latest-data-row {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .data-cell, .latest-data-cell {
+                font-size: 12px;
+                padding: 6px 8px;
+            }
+
+            #chart-1, #chart-2, #chart-3, #chart-4 {
+                height: 220px;
+            }
+
+            /* 手機預設只顯示第一張圖（其餘可改成折疊或點擊顯示） */
+            #chart-2, #chart-3, #chart-4 {
+                display: none;
+            }
+            #field-selector-2, #field-selector-3, #field-selector-4 {
+                display: none;
+            }
+
+            /* 主要操作按鈕列置底（若影響其他區塊可移除此段） */
+            .button-group {
+                position: sticky;
+                bottom: 0;
+                background: #fff;
+                padding-bottom: 8px;
+                z-index: 5;
+            }
+        }
+        /* 簡化 connection 頁面：壓縮連線相關區塊高度與間距 */
+        #connection .status {
+            margin: 8px 0;
+            padding: 8px 10px;
+            font-size: 0.95em;
+        }
+        #connection .scan-section {
+            margin: 10px 0;
+            padding: 0;
+            border: none;
+            background: transparent;
+        }
+        #connection .button-group {
+            margin: 10px 0;
+            gap: 10px;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-auto-rows: 1fr;
+        }
+        /* 大螢幕可改為三欄或四欄 */
+        @media (min-width: 1024px) {
+            #connection .button-group {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+        /* connect 按鈕目前無事件，先隱藏精簡畫面 */
+        #connection #connect-btn { display: none; }
+        /* 未使用的裝置清單在此版本先隱藏 */
+        #connection .device-list { display: none; }
+        /* 縮小連線頁面的按鈕尺寸 */
+        #connection button { padding: 8px 12px; }
+
     </style>
 </head>
 <body>
@@ -1035,13 +1147,14 @@
                 </div>
                 
                 <div class="scan-section">
-                    <button id="scan-btn">掃描 BLE 裝置</button>
                     <div id="device-list" class="device-list"></div>
                 </div>
                 
                 <div class="button-group">
-                    <button id="connect-btn">連線</button>
+                    <button id="scan-btn">掃描 BLE 裝置</button>
                     <button id="disconnect-btn" disabled>斷線</button>
+                    <button id="reconnect-btn" disabled>重連</button>
+                    <button id="connect-btn">連線</button>
                 </div>
                 
                 <div class="main-layout">
@@ -1298,6 +1411,7 @@
         // DOM Elements
         const connectBtn = document.getElementById('connect-btn');
         const disconnectBtn = document.getElementById('disconnect-btn');
+        const reconnectBtn = document.getElementById('reconnect-btn');
         const sendBtn = document.getElementById('send-btn');
         const sendDataInput = document.getElementById('send-data');
         const receivedDataOutput = document.getElementById('received-data');
@@ -1321,6 +1435,7 @@
         const dataFormatRadios = document.getElementsByName('data-format');
         const scanBtn = document.getElementById('scan-btn');
         const deviceList = document.getElementById('device-list');
+        const scanSection = document.querySelector('.scan-section');
         const fieldSettingsDiv = document.getElementById('field-settings');
         const fieldSettingsFile = document.getElementById('field-settings-file');
         const fieldSettingsFileName = document.getElementById('field-settings-file-name');
@@ -1981,11 +2096,31 @@
                 
                 connectBtn.disabled = false;
                 disconnectBtn.disabled = true;
+                reconnectBtn.disabled = !bluetoothDevice;
                 sendBtn.disabled = true;
                 startCollectionBtn.disabled = true;
                 stopCollectionBtn.disabled = true;
             }
+
+            // 簡化連線頁面：連線後隱藏掃描區塊，斷線後顯示
+            if (scanSection) {
+                scanSection.style.display = isConnected ? 'none' : 'block';
+            }
         }
+
+        // 重連邏輯：若已有已知裝置，嘗試直接連線，同時保留錯誤處理
+        reconnectBtn.addEventListener('click', async () => {
+            if (!bluetoothDevice) {
+                log('尚未有已選擇的 BLE 裝置，請先掃描並選擇裝置');
+                return;
+            }
+            try {
+                log('嘗試重新連線至先前的 BLE 裝置...');
+                await connectToDevice(bluetoothDevice);
+            } catch (error) {
+                log(`重連失敗: ${error.message || error}`);
+            }
+        });
         
         // Log function
         function log(message) {
