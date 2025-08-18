@@ -1,0 +1,23 @@
+# BLE UUID 設定
+# Service UUID: fe400001-b5a3-f393-e0a9-e50e24dcca9e
+# RX UUID: fe400002-b5a3-f393-e0a9-e50e24dcca9e
+# TX UUID: fe400003-b5a3-f393-e0a9-e50e24dcca9e
+
+# BLE 指令範本
+# 格式: 名稱,長度(16進制),Data(16進制，每個 byte 用逗號分隔)
+開啟工程模式,03,50,00,50
+關閉工程模式,03,50,01,51
+test工程模式,03,50,01,51
+test2工程模式,03,50,01,51
+
+# BLE 數據格式範本
+# 格式: 欄位名稱,正負號標記(S/NS),起始位元組,長度
+var1,S,2,3
+var2,NS,5,2
+avr3,NS,7,2
+avr4,NS,9,2
+x,NS,11,2
+y,NS,13,2
+z,NS,15,2
+angle,NS,17,2
+tttt,NS,19,2
