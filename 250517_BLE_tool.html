@@ -1326,14 +1326,8 @@
 
                 <div id="field-settings" style="display: none;">
                     <div class="form-group">
-                        <label>欄位設定:</label>
-                        <div class="file-input-container">
-                            <input type="file" id="field-settings-file" accept=".csv">
-                            <span class="file-name" id="field-settings-file-name">預設使用範本: ble_template.csv</span>
-                        </div>
-                        <div class="csv-info">
-                            CSV 格式: 欄位名稱,正負號標記(S/NS),起始位元組,長度
-                        </div>
+                        <label>欄位數據來源說明:</label>
+                        <div id="field-source-info" class="csv-info"></div>
                     </div>
                 </div>
                 
@@ -1437,8 +1431,7 @@
         const deviceList = document.getElementById('device-list');
         const scanSection = document.querySelector('.scan-section');
         const fieldSettingsDiv = document.getElementById('field-settings');
-        const fieldSettingsFile = document.getElementById('field-settings-file');
-        const fieldSettingsFileName = document.getElementById('field-settings-file-name');
+        const fieldSourceInfo = document.getElementById('field-source-info');
         
         // Add clear buttons functionality
         const clearSendBtn = document.getElementById('clear-send-btn');
@@ -1664,6 +1657,7 @@
                 updateFieldSelector();
                 updateDataPreview();
                 updateChart();
+                updateFieldSourceInfo();
             }
         }
         
@@ -2802,6 +2796,7 @@
             
             // 更新檔案名稱顯示
             document.getElementById('file-name').textContent = '預設使用範本: ble_commands_template.csv';
+            updateFieldSourceInfo();
         }
         
         // Call initialize when the page loads
@@ -2821,22 +2816,7 @@
             });
         });
         
-        // 新增：處理欄位設定檔案
-        fieldSettingsFile.addEventListener('change', () => {
-            const file = fieldSettingsFile.files[0];
-            if (!file) {
-                fieldSettingsFileName.textContent = '未選擇任何檔案';
-                return;
-            }
-            
-            fieldSettingsFileName.textContent = file.name;
-            
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                parseFieldSettings(e.target.result);
-            };
-            reader.readAsText(file);
-        });
+        // 已統一由「連線與資料傳輸」的選擇檔案載入欄位設定；移除數據蒐集的單獨上傳事件。
         
         // 新增：解析欄位設定
         function parseFieldSettings(csvContent) {
@@ -2895,6 +2875,22 @@
             updateFieldSelector();
             updateDataPreview();
             updateChart();
+            updateFieldSourceInfo();
+        }
+        
+        // 新增：更新欄位來源說明
+        function updateFieldSourceInfo() {
+            if (!fieldSourceInfo) return;
+            if (!fieldSettings || fieldSettings.length === 0) {
+                fieldSourceInfo.textContent = '尚未載入欄位設定（請於「連線與資料傳輸」載入 CSV）。';
+                return;
+            }
+
+            const lines = fieldSettings.map(s => {
+                const signLabel = s.signType === 'S' ? '含正負號' : '無正負號';
+                return `${s.name}: 從第 ${s.startByte} 個 byte 起，長度 ${s.length}，${signLabel}`;
+            });
+            fieldSourceInfo.innerHTML = lines.map(l => `<div>${l}</div>`).join('');
         }
 
         // 新增過濾器相關函數
