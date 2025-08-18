@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BLE Web API Tool</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <style>
         * {
             box-sizing: border-box;
@@ -1204,7 +1205,7 @@
                                 
                                 <div class="command-controls">
                                     <div class="file-input-container">
-                                        <input type="file" id="command-file" accept=".csv">
+                                        <input type="file" id="command-file" accept=".csv,.txt,.xlsx,.xlsm,.xlmx">
                                         <span class="file-name" id="file-name">預設使用範本: ble_commands_template.csv</span>
                                     </div>
                                     <button id="load-commands-btn" class="load-button">載入指令</button>
@@ -1484,25 +1485,40 @@
             return 'ascii'; // Default to ASCII
         }
         
-        // Load commands from CSV file
-        loadCommandsBtn.addEventListener('click', () => {
+        // Load commands from file (CSV/TXT/Excel)
+        loadCommandsBtn.addEventListener('click', async () => {
             const file = commandFileInput.files[0];
             if (!file) {
-                log('錯誤: 請選擇 CSV 檔案');
+                log('錯誤: 請選擇檔案');
                 return;
             }
-            
+
+            const name = file.name.toLowerCase();
             log(`開始載入檔案: ${file.name}`);
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const contents = e.target.result;
-                log('檔案讀取完成，開始解析內容');
-                parseCommands(contents);
-            };
-            reader.onerror = function(error) {
-                log(`檔案讀取錯誤: ${error.message}`);
-            };
-            reader.readAsText(file);
+
+            try {
+                if (name.endsWith('.csv') || name.endsWith('.txt')) {
+                    const text = await file.text();
+                    log('檔案讀取完成，開始解析內容');
+                    parseCommands(text);
+                } else if (name.endsWith('.xlsx') || name.endsWith('.xlsm') || name.endsWith('.xlmx')) {
+                    if (typeof XLSX === 'undefined') {
+                        log('錯誤: Excel 解析器未載入');
+                        return;
+                    }
+                    const arrayBuffer = await file.arrayBuffer();
+                    const wb = XLSX.read(arrayBuffer, { type: 'array' });
+                    const firstSheet = wb.SheetNames[0];
+                    const ws = wb.Sheets[firstSheet];
+                    const csv = XLSX.utils.sheet_to_csv(ws);
+                    log('Excel 已轉為 CSV，開始解析內容');
+                    parseCommands(csv);
+                } else {
+                    log('錯誤: 不支援的副檔名（請使用 .csv/.txt/.xlsx/.xlsm/.xlmx）');
+                }
+            } catch (error) {
+                log(`檔案讀取錯誤: ${error.message || error}`);
+            }
         });
 
         // Update file name display when file is selected
@@ -1517,7 +1533,11 @@
         function parseCommands(csvContent) {
             commandList = [];
             fieldSettings = [];
-            const lines = csvContent.split('\n');
+            // 移除 UTF-8 BOM 並統一換行符，提升 .txt 相容性
+            if (csvContent && csvContent.charCodeAt(0) === 0xFEFF) {
+                csvContent = csvContent.slice(1);
+            }
+            const lines = csvContent.replace(/\r\n?/g, '\n').split('\n');
             let isFieldSection = false;
             let isUuidSection = false;
             let isCommandSection = false;
@@ -1566,13 +1586,13 @@
                         log(`設定 Service UUID: ${uuid}`);
                     }
                 } else if (isUuidSection && line.startsWith('# RX UUID:')) {
-                    const uuid = line.split(':')[1].trim();
+                    const uuid = line.split(':')[1]?.trim();
                     if (uuid && uuid !== '您的 RX UUID') {
                         rxUuid = uuid;
                         log(`設定 RX UUID: ${uuid}`);
                     }
                 } else if (isUuidSection && line.startsWith('# TX UUID:')) {
-                    const uuid = line.split(':')[1].trim();
+                    const uuid = line.split(':')[1]?.trim();
                     if (uuid && uuid !== '您的 TX UUID') {
                         txUuid = uuid;
                         log(`設定 TX UUID: ${uuid}`);
@@ -1581,33 +1601,60 @@
                 
                 // 處理指令範本
                 if (isCommandSection && !line.startsWith('#')) {
-                    const parts = line.split(',');
-                    if (parts.length < 3) {
-                        log(`警告: 第 ${i+1} 行格式不正確，需要至少3個欄位 (名稱,長度,資料)`);
+                    let name = '';
+                    let length = '';
+                    let rawData = '';
+
+                    let parts = line.split(',');
+                    if (parts.length >= 3) {
+                        name = parts[0].trim();
+                        length = parts[1].trim();
+                        rawData = parts.slice(2).join(',').trim();
+                    } else {
+                        // 允許以 Tab/空白分隔整行（名稱 長度 Data...）
+                        const wsParts = line.split(/\s+/).filter(Boolean);
+                        if (wsParts.length < 3) {
+                            log(`警告: 第 ${i+1} 行格式不正確，需要至少3個欄位 (名稱,長度,資料)`);
+                            continue;
+                        }
+                        name = wsParts[0].trim();
+                        length = wsParts[1].trim();
+                        rawData = wsParts.slice(2).join(',');
+                    }
+
+                    // 支援以逗號或空白分隔的 Data（.txt/Tab 情況）
+                    const normalizedDataTokens = rawData
+                        .split(/[\s,]+/)
+                        .filter(Boolean)
+                        .map(s => s.trim());
+                    // 將 1 位十六進位補零並轉大寫，確保每個 byte 2 位
+                    const normalizedBytes = [];
+                    let dataFormatValid = true;
+                    for (const token of normalizedDataTokens) {
+                        if (!/^[0-9A-Fa-f]{1,2}$/.test(token)) {
+                            dataFormatValid = false;
+                            break;
+                        }
+                        normalizedBytes.push(token.toUpperCase().padStart(2, '0'));
+                    }
+                    const data = normalizedBytes.join(',');
+                    
+                    // Validate hex length format（允許 1-2 位，最終補零成 2 位）
+                    if (!/^[0-9A-Fa-f]{1,2}$/.test(length)) {
+                        log(`警告: 第 ${i+1} 行的長度格式不正確，應為1~2位16進制數字`);
                         continue;
                     }
+                    const normalizedLength = length.toUpperCase().padStart(2, '0');
                     
-                    const name = parts[0].trim();
-                    const length = parts[1].trim();
-                    const data = parts.slice(2).join(',').trim();
-                    
-                    // Validate hex length format
-                    if (!/^[0-9A-Fa-f]{2}$/.test(length)) {
-                        log(`警告: 第 ${i+1} 行的長度格式不正確，應為兩位16進制數字`);
-                        continue;
-                    }
-                    
-                    // Validate hex data format
-                    const dataBytes = data.split(',');
-                    const isValidData = dataBytes.every(byte => /^[0-9A-Fa-f]{2}$/.test(byte.trim()));
-                    if (!isValidData) {
-                        log(`警告: 第 ${i+1} 行的資料格式不正確，每個位元組應為兩位16進制數字，用逗號分隔`);
+                    // Validate hex data format（在上面已正規化為兩位）
+                    if (!dataFormatValid || normalizedBytes.length === 0) {
+                        log(`警告: 第 ${i+1} 行的資料格式不正確，每個位元組需為1~2位16進制數字`);
                         continue;
                     }
                     
                     commandList.push({
                         name: name,
-                        length: length,
+                        length: normalizedLength,
                         data: data
                     });
                     log(`已載入指令: ${name} (長度: ${length}, 資料: ${data})`);
@@ -1615,7 +1662,7 @@
                 
                 // 處理數據格式部分
                 if (isFieldSection && !line.startsWith('#')) {
-                    const parts = line.split(',');
+                    const parts = line.split(/[\s,]+/); // 支援逗號或空白分隔
                     if (parts.length !== 4) {
                         log(`警告: 第 ${i+1} 行格式不正確，需要4個欄位 (欄位名稱,正負號標記,起始位元組,長度)`);
                         continue;
