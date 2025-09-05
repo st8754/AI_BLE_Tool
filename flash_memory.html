@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flash Memory Hex/Bin Viewer</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Microsoft JhengHei', Arial, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        .main-layout {
+            display: flex;
+            height: 80vh;
+        }
+        
+        /* 左側檔案面板 */
+        .file-panel {
+            width: 200px;
+            background-color: #f8f9fa;
+            border-right: 1px solid #dee2e6;
+            padding: 20px;
+        }
+        
+        .file-panel h3 {
+            color: #495057;
+            margin-bottom: 20px;
+            font-size: 16px;
+        }
+        
+        .file-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .btn {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary {
+            background-color: #007bff;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #0056b3;
+        }
+        
+        .btn-secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #545b62;
+        }
+        
+        .file-list {
+            margin-top: 20px;
+        }
+        
+        .file-item {
+            padding: 8px;
+            background-color: #e9ecef;
+            margin-bottom: 5px;
+            border-radius: 4px;
+            font-size: 12px;
+            word-break: break-all;
+        }
+        
+        /* 右側主要內容區域 */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* 標籤頁 */
+        .tab-container {
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .tabs {
+            display: flex;
+            list-style: none;
+        }
+        
+        .tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            background-color: #fff;
+            border: none;
+            border-bottom: 2px solid transparent;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        
+        .tab.active {
+            background-color: #007bff;
+            color: white;
+            border-bottom-color: #007bff;
+        }
+        
+        .tab:hover:not(.active) {
+            background-color: #f8f9fa;
+        }
+        
+        /* 內容區域 */
+        .content-area {
+            flex: 1;
+            padding: 20px;
+            overflow: auto;
+        }
+        
+        /* Layout 視圖 */
+        .layout-container {
+            width: 100%;
+            height: 100%;
+            border: 2px solid #000;
+            background-color: #fff;
+            position: relative;
+            min-height: 400px;
+        }
+        
+        .layout-placeholder {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #6c757d;
+            font-size: 18px;
+        }
+        
+        /* Value 視圖 - Hex Dump */
+        .hex-dump-container {
+            width: 100%;
+            overflow: auto;
+        }
+        
+        .hex-dump-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        
+        .hex-dump-table th {
+            background-color: #f8f9fa;
+            padding: 8px 4px;
+            border: 1px solid #dee2e6;
+            font-weight: bold;
+            text-align: center;
+        }
+        
+        .hex-dump-table td {
+            padding: 4px;
+            border: 1px solid #dee2e6;
+            text-align: center;
+        }
+        
+        .offset-column {
+            background-color: #f8f9fa;
+            font-weight: bold;
+            width: 80px;
+        }
+        
+        .hex-column {
+            width: 20px;
+        }
+        
+        .text-column {
+            background-color: #f8f9fa;
+            text-align: left;
+            padding-left: 8px;
+            width: 200px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        /* 檔案輸入 */
+        #file-input {
+            display: none;
+        }
+        
+        /* 拖曳區域樣式 */
+        .drag-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 123, 255, 0.1);
+            border: 3px dashed #007bff;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            pointer-events: none;
+        }
+        
+        .drag-overlay.active {
+            display: flex;
+        }
+        
+        .drag-message {
+            background-color: #007bff;
+            color: white;
+            padding: 20px 40px;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="main-layout">
+            <!-- 左側檔案面板 -->
+            <div class="file-panel">
+                <h3>File</h3>
+                <div class="file-buttons">
+                    <button class="btn btn-primary" onclick="addFile()">Add file</button>
+                    <button class="btn btn-secondary" onclick="clearFiles()">Clear files</button>
+                </div>
+                <div class="file-list" id="file-list">
+                    <!-- 檔案列表將在這裡動態生成 -->
+                </div>
+            </div>
+            
+            <!-- 右側主要內容區域 -->
+            <div class="main-content">
+                <!-- 標籤頁 -->
+                <div class="tab-container">
+                    <ul class="tabs">
+                        <li><button class="tab active" onclick="switchTab('layout')">layout</button></li>
+                        <li><button class="tab" onclick="switchTab('value')">Value</button></li>
+                    </ul>
+                </div>
+                
+                <!-- 內容區域 -->
+                <div class="content-area">
+                    <!-- Layout 視圖 -->
+                    <div id="layout-view" class="layout-container">
+                        <div class="layout-placeholder">
+                            請選擇檔案以顯示 Layout 圖表
+                        </div>
+                    </div>
+                    
+                    <!-- Value 視圖 -->
+                    <div id="value-view" class="hex-dump-container hidden">
+                        <table class="hex-dump-table" id="hex-dump-table">
+                            <thead>
+                                <tr>
+                                    <th class="offset-column">Offset(h)</th>
+                                    <th class="hex-column">00</th>
+                                    <th class="hex-column">01</th>
+                                    <th class="hex-column">02</th>
+                                    <th class="hex-column">03</th>
+                                    <th class="hex-column">04</th>
+                                    <th class="hex-column">05</th>
+                                    <th class="hex-column">06</th>
+                                    <th class="hex-column">07</th>
+                                    <th class="hex-column">08</th>
+                                    <th class="hex-column">09</th>
+                                    <th class="hex-column">0A</th>
+                                    <th class="hex-column">0B</th>
+                                    <th class="hex-column">0C</th>
+                                    <th class="hex-column">0D</th>
+                                    <th class="hex-column">0E</th>
+                                    <th class="hex-column">0F</th>
+                                    <th class="text-column">解碼的文字</th>
+                                </tr>
+                            </thead>
+                            <tbody id="hex-dump-body">
+                                <!-- Hex dump 內容將在這裡動態生成 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 隱藏的檔案輸入 -->
+    <input type="file" id="file-input" accept=".hex,.bin" multiple>
+    
+    <!-- 拖曳覆蓋層 -->
+    <div class="drag-overlay" id="drag-overlay">
+        <div class="drag-message">
+            放開檔案以載入
+        </div>
+    </div>
+    
+    <script>
+        /**
+         * 全域變數
+         * @type {Array} loaded_files - 已載入的檔案列表
+         * @type {ArrayBuffer} current_file_data - 當前檔案的二進位資料
+         * @type {Array} memory_layout_files - 記憶體布局中的檔案列表
+         */
+        let loaded_files = [];
+        let current_file_data = null;
+        let memory_layout_files = [];
+        
+        /**
+         * 添加檔案按鈕點擊事件
+         * 觸發檔案選擇對話框
+         */
+        function addFile() {
+            document.getElementById('file-input').click();
+        }
+        
+        /**
+         * 清除所有檔案
+         * 清空檔案列表和顯示內容
+         */
+        function clearFiles() {
+            loaded_files = [];
+            current_file_data = null;
+            memory_layout_files = [];
+            updateFileList();
+            clearDisplay();
+        }
+        
+        /**
+         * 檔案選擇事件處理
+         * @param {Event} event - 檔案選擇事件
+         */
+        document.getElementById('file-input').addEventListener('change', function(event) {
+            const files = event.target.files;
+            for (let i = 0; i < files.length; i++) {
+                loadFile(files[i]);
+            }
+        });
+        
+        /**
+         * 載入檔案
+         * @param {File} file - 要載入的檔案
+         */
+        function loadFile(file) {
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                const fileData = {
+                    name: file.name,
+                    size: file.size,
+                    data: e.target.result
+                };
+                
+                loaded_files.push(fileData);
+                updateFileList();
+                
+                // 如果是第一個檔案，自動顯示
+                if (loaded_files.length === 1) {
+                    displayFile(fileData);
+                }
+            };
+            
+            reader.onerror = function() {
+                alert('檔案讀取失敗: ' + file.name);
+            };
+            
+            // 根據檔案類型選擇讀取方式
+            if (file.name.toLowerCase().endsWith('.hex')) {
+                reader.readAsText(file);
+            } else {
+                reader.readAsArrayBuffer(file);
+            }
+        }
+        
+        /**
+         * 更新檔案列表顯示
+         */
+        function updateFileList() {
+            const fileList = document.getElementById('file-list');
+            fileList.innerHTML = '';
+            
+            loaded_files.forEach((file, index) => {
+                const fileItem = document.createElement('div');
+                fileItem.className = 'file-item';
+                fileItem.textContent = `${file.name} (${formatFileSize(file.size)})`;
+                fileItem.onclick = () => displayFile(file);
+                fileList.appendChild(fileItem);
+            });
+        }
+        
+        /**
+         * 格式化檔案大小
+         * @param {number} bytes - 檔案大小（位元組）
+         * @returns {string} 格式化後的檔案大小
+         */
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        /**
+         * 顯示檔案內容
+         * @param {Object} fileData - 檔案資料物件
+         */
+        function displayFile(fileData) {
+            current_file_data = fileData;
+            
+            // 將檔案添加到記憶體布局中
+            addFileToMemoryLayout(fileData);
+            
+            // 更新 layout 視圖
+            updateLayoutView();
+            
+            // 更新 value 視圖
+            updateValueView(fileData);
+        }
+        
+        /**
+         * 將檔案添加到記憶體布局中
+         * @param {Object} fileData - 檔案資料物件
+         */
+        function addFileToMemoryLayout(fileData) {
+            let startAddress, endAddress;
+            
+            // 根據檔案類型決定地址
+            if (fileData.name.toLowerCase().endsWith('.hex')) {
+                // 對於 hex 檔案，使用檔案中的實際地址
+                const hexResult = parseHexFile(fileData.data);
+                startAddress = hexResult.startAddress;
+                endAddress = hexResult.endAddress;
+            } else {
+                // 對於 bin 檔案，使用預設分配策略
+                if (memory_layout_files.length === 0) {
+                    // 第一個檔案，放在高位址區域
+                    startAddress = 0xC0000000;
+                    endAddress = startAddress + fileData.size - 1;
+                } else if (memory_layout_files.length === 1) {
+                    // 第二個檔案，與第一個檔案重疊（測試重疊檢測）
+                    startAddress = 0xC0000000 + Math.floor(fileData.size / 2);
+                    endAddress = startAddress + fileData.size - 1;
+                } else if (memory_layout_files.length === 2) {
+                    // 第三個檔案，放在低位址區域
+                    startAddress = 0x10000000;
+                    endAddress = startAddress + fileData.size - 1;
+                } else if (memory_layout_files.length === 3) {
+                    // 第四個檔案，放在中位址區域
+                    startAddress = 0x80000000;
+                    endAddress = startAddress + fileData.size - 1;
+                } else {
+                    // 後續檔案，分散在地址空間中
+                    const baseAddresses = [0x20000000, 0x40000000, 0x60000000, 0xA0000000, 0xE0000000];
+                    const baseIndex = (memory_layout_files.length - 4) % baseAddresses.length;
+                    startAddress = baseAddresses[baseIndex] + (Math.floor((memory_layout_files.length - 4) / baseAddresses.length) * 0x1000000);
+                    endAddress = startAddress + fileData.size - 1;
+                }
+            }
+            
+            const memoryInfo = {
+                name: fileData.name,
+                size: fileData.size,
+                startAddress: startAddress,
+                endAddress: endAddress,
+                color: getRandomColor(),
+                hasOverlap: false
+            };
+            
+            // 檢查是否有重疊
+            memoryInfo.hasOverlap = checkMemoryOverlap(memoryInfo);
+            
+            memory_layout_files.push(memoryInfo);
+        }
+        
+        /**
+         * 檢查記憶體重疊
+         * @param {Object} newFileInfo - 新檔案的記憶體資訊
+         * @returns {boolean} 是否有重疊
+         */
+        function checkMemoryOverlap(newFileInfo) {
+            for (const existingFile of memory_layout_files) {
+                // 檢查兩個記憶體範圍是否重疊
+                if (!(newFileInfo.endAddress < existingFile.startAddress || 
+                      newFileInfo.startAddress > existingFile.endAddress)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        
+        /**
+         * 生成隨機顏色
+         * @returns {string} 十六進位顏色值
+         */
+        function getRandomColor() {
+            const colors = [
+                '#28a745', '#007bff', '#dc3545', '#ffc107', '#6f42c1',
+                '#20c997', '#fd7e14', '#e83e8c', '#6c757d', '#17a2b8'
+            ];
+            return colors[memory_layout_files.length % colors.length];
+        }
+        
+        /**
+         * 更新 Layout 視圖
+         */
+        function updateLayoutView() {
+            const layoutContainer = document.getElementById('layout-view');
+            
+            // 清空現有內容
+            layoutContainer.innerHTML = '';
+            
+            // 創建累積的記憶體布局視圖
+            createCumulativeMemoryLayout(layoutContainer);
+        }
+        
+        /**
+         * 創建累積的記憶體布局視圖
+         * @param {HTMLElement} container - 容器元素
+         */
+        function createCumulativeMemoryLayout(container) {
+            // 創建標題區域
+            const header = document.createElement('div');
+            header.style.cssText = `
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 20px;
+                border-bottom: 1px solid #e0e0e0;
+            `;
+            
+            const title = document.createElement('h2');
+            title.textContent = 'File memory layout';
+            title.style.cssText = `
+                margin: 0;
+                font-size: 18px;
+                color: #333;
+                font-weight: normal;
+            `;
+            
+            const folderIcon = document.createElement('div');
+            folderIcon.innerHTML = '📁';
+            folderIcon.style.cssText = `
+                font-size: 20px;
+                cursor: pointer;
+            `;
+            
+            header.appendChild(title);
+            header.appendChild(folderIcon);
+            
+            // 創建主要記憶體布局區域
+            const memoryArea = document.createElement('div');
+            memoryArea.style.cssText = `
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                padding: 20px 100px 20px 20px;
+                background-color: #f8f9fa;
+                overflow-y: auto;
+                overflow-x: visible;
+            `;
+            
+            if (memory_layout_files.length === 0) {
+                // 沒有檔案時的提示
+                const placeholder = document.createElement('div');
+                placeholder.style.cssText = `
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    height: 100%;
+                    color: #6c757d;
+                    font-size: 16px;
+                `;
+                placeholder.textContent = '請選擇檔案以顯示 Layout 圖表';
+                memoryArea.appendChild(placeholder);
+            } else {
+                // 創建記憶體堆疊視圖
+                createMemoryStackView(memoryArea);
+            }
+            
+            // 組裝完整布局
+            container.appendChild(header);
+            container.appendChild(memoryArea);
+        }
+        
+        /**
+         * 創建記憶體堆疊視圖
+         * @param {HTMLElement} container - 容器元素
+         */
+        function createMemoryStackView(container) {
+            // 計算實際的記憶體範圍（基於載入的檔案）
+            let minAddress = 0xFFFFFFFF;
+            let maxAddress = 0x00000000;
+            
+            memory_layout_files.forEach(file => {
+                minAddress = Math.min(minAddress, file.startAddress);
+                maxAddress = Math.max(maxAddress, file.endAddress);
+            });
+            
+            // 設定顯示範圍：從 0x00000000 到檔案的最大地址
+            const displayStartAddress = 0x00000000;
+            const displayEndAddress = Math.max(maxAddress, 0x100000); // 至少顯示到 1MB
+            const totalMemorySize = displayEndAddress - displayStartAddress;
+            
+            // 創建記憶體背景容器
+            const memoryContainer = document.createElement('div');
+            memoryContainer.style.cssText = `
+                width: 100%;
+                height: 400px;
+                background-color: #ffffff;
+                border: 3px solid #000;
+                border-radius: 0;
+                position: relative;
+                margin-bottom: 20px;
+                overflow: visible;
+            `;
+            
+            // 創建記憶體標尺
+            createMemoryRuler(memoryContainer, totalMemorySize, displayStartAddress, displayEndAddress);
+            
+            // 創建檔案區塊
+            memory_layout_files.forEach((fileInfo, index) => {
+                createFileMemoryBlock(memoryContainer, fileInfo, totalMemorySize, displayStartAddress, displayEndAddress, index);
+            });
+            
+            // 創建檔案列表
+            const fileList = document.createElement('div');
+            fileList.style.cssText = `
+                background-color: white;
+                border: 1px solid #dee2e6;
+                border-radius: 4px;
+                padding: 15px;
+            `;
+            
+            const listTitle = document.createElement('h3');
+            listTitle.textContent = '載入的檔案';
+            listTitle.style.cssText = `
+                margin: 0 0 15px 0;
+                font-size: 16px;
+                color: #333;
+            `;
+            fileList.appendChild(listTitle);
+            
+            memory_layout_files.forEach((fileInfo, index) => {
+                const fileItem = document.createElement('div');
+                fileItem.style.cssText = `
+                    display: flex;
+                    align-items: center;
+                    padding: 8px;
+                    margin-bottom: 5px;
+                    background-color: #f8f9fa;
+                    border-radius: 4px;
+                `;
+                
+                const colorIndicator = document.createElement('div');
+                const indicatorColor = fileInfo.hasOverlap ? '#dc3545' : fileInfo.color;
+                colorIndicator.style.cssText = `
+                    width: 20px;
+                    height: 20px;
+                    background-color: ${indicatorColor};
+                    border-radius: 2px;
+                    margin-right: 10px;
+                    border: ${fileInfo.hasOverlap ? '2px solid #000' : '1px solid #ccc'};
+                `;
+                
+                const fileDetails = document.createElement('div');
+                fileDetails.style.cssText = `
+                    flex: 1;
+                    font-size: 12px;
+                `;
+                const overlapWarning = fileInfo.hasOverlap ? '<div style="color: #dc3545; font-weight: bold;">⚠️ 記憶體重疊警告</div>' : '';
+                fileDetails.innerHTML = `
+                    <div><strong>${fileInfo.name}</strong></div>
+                    <div>大小: ${formatFileSize(fileInfo.size)}</div>
+                    <div>位址: 0x${fileInfo.startAddress.toString(16).toUpperCase()} - 0x${fileInfo.endAddress.toString(16).toUpperCase()}</div>
+                    ${overlapWarning}
+                `;
+                
+                fileItem.appendChild(colorIndicator);
+                fileItem.appendChild(fileDetails);
+                fileList.appendChild(fileItem);
+            });
+            
+            container.appendChild(memoryContainer);
+            container.appendChild(fileList);
+        }
+        
+        /**
+         * 創建記憶體標尺（右側位址標註）
+         * @param {HTMLElement} container - 容器元素
+         * @param {number} totalSize - 總記憶體大小
+         * @param {number} displayStartAddress - 顯示起始地址
+         * @param {number} displayEndAddress - 顯示結束地址
+         */
+        function createMemoryRuler(container, totalSize, displayStartAddress, displayEndAddress) {
+            // 為每個檔案區塊創建位址標註
+            memory_layout_files.forEach((fileInfo, index) => {
+                const relativeStart = fileInfo.startAddress;
+                const relativeEnd = fileInfo.endAddress;
+                
+                // 計算相對於顯示範圍的位置
+                const relativeStartPos = relativeStart - displayStartAddress;
+                const relativeEndPos = relativeEnd - displayStartAddress;
+                const addressRange = relativeEnd - relativeStart + 1;
+                
+                // 計算區塊高度和位置（基於實際地址位置）
+                const blockHeight = Math.max(30, (addressRange / totalSize) * 400);
+                const blockTop = 400 - ((relativeEndPos / totalSize) * 400) - blockHeight;
+                
+                // 創建起始位址標註（底部）
+                const startAddressLabel = document.createElement('div');
+                startAddressLabel.style.cssText = `
+                    position: absolute;
+                    right: -80px;
+                    bottom: 0px;
+                    font-size: 12px;
+                    color: #333;
+                    font-family: 'Courier New', monospace;
+                    font-weight: bold;
+                    background-color: white;
+                    padding: 3px 6px;
+                    border-radius: 2px;
+                    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+                    z-index: 10;
+                `;
+                startAddressLabel.textContent = `0x${fileInfo.startAddress.toString(16).toUpperCase()}`;
+                container.appendChild(startAddressLabel);
+                
+                // 創建結束位址標註（頂部）
+                const endAddressLabel = document.createElement('div');
+                endAddressLabel.style.cssText = `
+                    position: absolute;
+                    right: -80px;
+                    top: ${blockTop}px;
+                    font-size: 12px;
+                    color: #333;
+                    font-family: 'Courier New', monospace;
+                    font-weight: bold;
+                    background-color: white;
+                    padding: 3px 6px;
+                    border-radius: 2px;
+                    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+                    z-index: 10;
+                `;
+                endAddressLabel.textContent = `0x${fileInfo.endAddress.toString(16).toUpperCase()}`;
+                container.appendChild(endAddressLabel);
+            });
+            
+            // 添加底部 0x00000000 標註
+            const bottomAddressLabel = document.createElement('div');
+            bottomAddressLabel.style.cssText = `
+                position: absolute;
+                right: -80px;
+                bottom: 0px;
+                font-size: 12px;
+                color: #333;
+                font-family: 'Courier New', monospace;
+                font-weight: bold;
+                background-color: white;
+                padding: 3px 6px;
+                border-radius: 2px;
+                box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+                z-index: 10;
+            `;
+            bottomAddressLabel.textContent = '0x00000000';
+            container.appendChild(bottomAddressLabel);
+            
+            // 添加頂部標註（顯示結束地址）
+            const topAddressLabel = document.createElement('div');
+            topAddressLabel.style.cssText = `
+                position: absolute;
+                right: -80px;
+                top: 0px;
+                font-size: 12px;
+                color: #333;
+                font-family: 'Courier New', monospace;
+                font-weight: bold;
+                background-color: white;
+                padding: 3px 6px;
+                border-radius: 2px;
+                box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+                z-index: 10;
+            `;
+            topAddressLabel.textContent = `0x${displayEndAddress.toString(16).toUpperCase()}`;
+            container.appendChild(topAddressLabel);
+        }
+        
+        /**
+         * 創建檔案記憶體區塊
+         * @param {HTMLElement} container - 容器元素
+         * @param {Object} fileInfo - 檔案資訊
+         * @param {number} totalSize - 總記憶體大小
+         * @param {number} displayStartAddress - 顯示起始地址
+         * @param {number} displayEndAddress - 顯示結束地址
+         * @param {number} index - 檔案索引
+         */
+        function createFileMemoryBlock(container, fileInfo, totalSize, displayStartAddress, displayEndAddress, index) {
+            const block = document.createElement('div');
+            
+            // 計算相對於顯示範圍的位置
+            const relativeStart = fileInfo.startAddress - displayStartAddress;
+            const relativeEnd = fileInfo.endAddress - displayStartAddress;
+            
+            // 計算區塊高度（基於地址範圍在總地址空間中的比例）
+            const addressRange = fileInfo.endAddress - fileInfo.startAddress + 1;
+            const blockHeight = Math.max(40, (addressRange / totalSize) * 400);
+            
+            // 計算區塊頂部位置（基於檔案在記憶體中的實際位置）
+            const blockTop = 400 - ((relativeEnd / totalSize) * 400) - blockHeight;
+            
+            // 調試資訊
+            console.log(`檔案: ${fileInfo.name}`);
+            console.log(`起始地址: 0x${fileInfo.startAddress.toString(16).toUpperCase()}`);
+            console.log(`結束地址: 0x${fileInfo.endAddress.toString(16).toUpperCase()}`);
+            console.log(`相對起始: ${relativeStart}`);
+            console.log(`相對結束: ${relativeEnd}`);
+            console.log(`區塊頂部: ${blockTop}px`);
+            console.log(`區塊高度: ${blockHeight}px`);
+            
+            // 根據重疊狀態決定顏色
+            const blockColor = fileInfo.hasOverlap ? '#dc3545' : fileInfo.color;
+            const borderColor = fileInfo.hasOverlap ? '#000' : '#000';
+            const borderWidth = fileInfo.hasOverlap ? '3px' : '1px';
+            
+            block.style.cssText = `
+                position: absolute;
+                left: 0;
+                right: 0;
+                top: ${blockTop}px;
+                height: ${blockHeight}px;
+                background-color: ${blockColor};
+                border: ${borderWidth} solid ${borderColor};
+                border-radius: 0;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                padding: 8px 15px;
+                font-size: 12px;
+                color: white;
+                font-weight: bold;
+                cursor: pointer;
+                overflow: hidden;
+            `;
+            
+            // 創建檔案名稱
+            const fileName = document.createElement('div');
+            fileName.style.cssText = `
+                font-size: 14px;
+                font-weight: bold;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                margin-bottom: 4px;
+                text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+            `;
+            fileName.textContent = fileInfo.name;
+            
+            // 創建位址資訊
+            const addressInfo = document.createElement('div');
+            addressInfo.style.cssText = `
+                font-size: 12px;
+                font-weight: normal;
+                opacity: 0.9;
+                font-family: 'Courier New', monospace;
+                text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+            `;
+            addressInfo.textContent = `0x${fileInfo.startAddress.toString(16).toUpperCase()} - 0x${fileInfo.endAddress.toString(16).toUpperCase()}`;
+            
+            // 創建大小資訊
+            const sizeInfo = document.createElement('div');
+            sizeInfo.style.cssText = `
+                font-size: 12px;
+                font-weight: normal;
+                opacity: 0.9;
+                text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+            `;
+            sizeInfo.textContent = formatFileSize(fileInfo.size);
+            
+            block.appendChild(fileName);
+            block.appendChild(addressInfo);
+            block.appendChild(sizeInfo);
+            
+            block.title = `${fileInfo.name}\n大小: ${formatFileSize(fileInfo.size)}\n位址: 0x${fileInfo.startAddress.toString(16).toUpperCase()} - 0x${fileInfo.endAddress.toString(16).toUpperCase()}`;
+            
+            container.appendChild(block);
+        }
+        
+        /**
+         * 更新 Value 視圖（Hex Dump）
+         * @param {Object} fileData - 檔案資料物件
+         */
+        function updateValueView(fileData) {
+            const hexDumpBody = document.getElementById('hex-dump-body');
+            hexDumpBody.innerHTML = '';
+            
+            let data, startAddress;
+            
+            // 處理不同檔案格式
+            if (fileData.name.toLowerCase().endsWith('.hex')) {
+                const hexResult = parseHexFile(fileData.data);
+                data = hexResult.data;
+                startAddress = hexResult.startAddress;
+            } else {
+                data = new Uint8Array(fileData.data);
+                startAddress = 0xC0000000; // 預設起始地址
+            }
+            
+            // 生成 hex dump 行
+            for (let i = 0; i < data.length; i += 16) {
+                const row = document.createElement('tr');
+                
+                // 偏移地址（使用實際的 hex 檔案地址）
+                const offsetCell = document.createElement('td');
+                offsetCell.className = 'offset-column';
+                offsetCell.textContent = (startAddress + i).toString(16).toUpperCase().padStart(8, '0');
+                row.appendChild(offsetCell);
+                
+                // 十六進位資料
+                for (let j = 0; j < 16; j++) {
+                    const hexCell = document.createElement('td');
+                    hexCell.className = 'hex-column';
+                    
+                    if (i + j < data.length) {
+                        hexCell.textContent = data[i + j].toString(16).toUpperCase().padStart(2, '0');
+                    } else {
+                        hexCell.textContent = '';
+                    }
+                    
+                    row.appendChild(hexCell);
+                }
+                
+                // ASCII 文字
+                const textCell = document.createElement('td');
+                textCell.className = 'text-column';
+                
+                let asciiText = '';
+                for (let j = 0; j < 16 && i + j < data.length; j++) {
+                    const byte = data[i + j];
+                    if (byte >= 32 && byte <= 126) {
+                        asciiText += String.fromCharCode(byte);
+                    } else {
+                        asciiText += '.';
+                    }
+                }
+                
+                textCell.textContent = asciiText;
+                row.appendChild(textCell);
+                
+                hexDumpBody.appendChild(row);
+            }
+        }
+        
+        /**
+         * 解析 Intel HEX 檔案
+         * @param {string} hexContent - HEX 檔案內容
+         * @returns {Object} 包含資料和地址資訊的物件
+         */
+        function parseHexFile(hexContent) {
+            const lines = hexContent.split('\n');
+            const memoryMap = new Map(); // 使用 Map 來儲存地址到資料的對應
+            let baseAddress = 0;
+            let startAddress = null;
+            let endAddress = null;
+            
+            for (const line of lines) {
+                const trimmedLine = line.trim();
+                if (trimmedLine.length === 0 || !trimmedLine.startsWith(':')) {
+                    continue;
+                }
+                
+                // 解析 Intel HEX 記錄
+                const dataLength = parseInt(trimmedLine.substr(1, 2), 16);
+                const address = parseInt(trimmedLine.substr(3, 4), 16);
+                const recordType = parseInt(trimmedLine.substr(7, 2), 16);
+                
+                if (recordType === 0) { // 資料記錄
+                    const fullAddress = baseAddress + address;
+                    
+                    // 記錄起始和結束地址
+                    if (startAddress === null) {
+                        startAddress = fullAddress;
+                    }
+                    endAddress = fullAddress + dataLength - 1;
+                    
+                    // 儲存資料到對應的地址
+                    for (let i = 0; i < dataLength; i++) {
+                        const byte = parseInt(trimmedLine.substr(9 + i * 2, 2), 16);
+                        memoryMap.set(fullAddress + i, byte);
+                    }
+                } else if (recordType === 2) { // 擴展段地址記錄
+                    baseAddress = parseInt(trimmedLine.substr(9, 4), 16) * 16;
+                } else if (recordType === 4) { // 擴展線性地址記錄
+                    baseAddress = parseInt(trimmedLine.substr(9, 4), 16) << 16;
+                } else if (recordType === 5) { // 起始線性地址記錄
+                    // 可以記錄起始地址，但通常用於程式入口點
+                }
+            }
+            
+            // 將 Map 轉換為連續的資料陣列
+            const data = [];
+            if (startAddress !== null && endAddress !== null) {
+                for (let addr = startAddress; addr <= endAddress; addr++) {
+                    data.push(memoryMap.get(addr) || 0);
+                }
+            }
+            
+            return {
+                data: new Uint8Array(data),
+                startAddress: startAddress || 0,
+                endAddress: endAddress || 0,
+                memoryMap: memoryMap
+            };
+        }
+        
+        /**
+         * 切換標籤頁
+         * @param {string} tabName - 標籤頁名稱 ('layout' 或 'value')
+         */
+        function switchTab(tabName) {
+            // 更新標籤頁狀態
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // 顯示對應的內容
+            document.getElementById('layout-view').classList.toggle('hidden', tabName !== 'layout');
+            document.getElementById('value-view').classList.toggle('hidden', tabName !== 'value');
+        }
+        
+        /**
+         * 清除顯示內容
+         */
+        function clearDisplay() {
+            document.getElementById('layout-view').innerHTML = 
+                '<div class="layout-placeholder">請選擇檔案以顯示 Layout 圖表</div>';
+            document.getElementById('hex-dump-body').innerHTML = '';
+        }
+        
+        /**
+         * 初始化拖曳功能
+         */
+        function initializeDragAndDrop() {
+            const dragOverlay = document.getElementById('drag-overlay');
+            
+            // 防止預設的拖曳行為
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                document.addEventListener(eventName, preventDefaults, false);
+            });
+            
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            
+            // 拖曳進入和懸停
+            ['dragenter', 'dragover'].forEach(eventName => {
+                document.addEventListener(eventName, highlight, false);
+            });
+            
+            function highlight(e) {
+                dragOverlay.classList.add('active');
+            }
+            
+            // 拖曳離開
+            ['dragleave', 'drop'].forEach(eventName => {
+                document.addEventListener(eventName, unhighlight, false);
+            });
+            
+            function unhighlight(e) {
+                dragOverlay.classList.remove('active');
+            }
+            
+            // 檔案放置
+            document.addEventListener('drop', handleDrop, false);
+            
+            function handleDrop(e) {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                
+                // 處理拖曳的檔案
+                for (let i = 0; i < files.length; i++) {
+                    const file = files[i];
+                    // 檢查檔案類型
+                    if (file.name.toLowerCase().endsWith('.hex') || 
+                        file.name.toLowerCase().endsWith('.bin')) {
+                        loadFile(file);
+                    } else {
+                        alert(`不支援的檔案類型: ${file.name}\n請選擇 .hex 或 .bin 檔案`);
+                    }
+                }
+            }
+        }
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Flash Memory Hex/Bin Viewer 已載入');
+            initializeDragAndDrop();
+        });
+    </script>
+</body>
+</html>
