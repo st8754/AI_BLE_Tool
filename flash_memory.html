@@ -445,16 +445,33 @@
          * @param {Object} fileData - 檔案資料物件
          */
         function addFileToMemoryLayout(fileData) {
-            let startAddress, endAddress;
-            
             // 根據檔案類型決定地址
             if (fileData.name.toLowerCase().endsWith('.hex')) {
-                // 對於 hex 檔案，使用檔案中的實際地址
+                // 對於 hex 檔案，解析記憶體段
                 const hexResult = parseHexFile(fileData.data);
-                startAddress = hexResult.startAddress;
-                endAddress = hexResult.endAddress;
+                
+                // 為每個記憶體段創建記憶體資訊
+                hexResult.memorySegments.forEach((segment, index) => {
+                    const memoryInfo = {
+                        name: `${fileData.name} (段${index + 1})`,
+                        size: segment.endAddress - segment.startAddress + 1,
+                        startAddress: segment.startAddress,
+                        endAddress: segment.endAddress,
+                        color: getRandomColor(),
+                        hasOverlap: false,
+                        segmentIndex: index,
+                        totalSegments: hexResult.memorySegments.length
+                    };
+                    
+                    // 檢查是否有重疊
+                    memoryInfo.hasOverlap = checkMemoryOverlap(memoryInfo);
+                    
+                    memory_layout_files.push(memoryInfo);
+                });
             } else {
                 // 對於 bin 檔案，使用預設分配策略
+                let startAddress, endAddress;
+                
                 if (memory_layout_files.length === 0) {
                     // 第一個檔案，放在高位址區域
                     startAddress = 0xC0000000;
@@ -478,21 +495,21 @@
                     startAddress = baseAddresses[baseIndex] + (Math.floor((memory_layout_files.length - 4) / baseAddresses.length) * 0x1000000);
                     endAddress = startAddress + fileData.size - 1;
                 }
+                
+                const memoryInfo = {
+                    name: fileData.name,
+                    size: fileData.size,
+                    startAddress: startAddress,
+                    endAddress: endAddress,
+                    color: getRandomColor(),
+                    hasOverlap: false
+                };
+                
+                // 檢查是否有重疊
+                memoryInfo.hasOverlap = checkMemoryOverlap(memoryInfo);
+                
+                memory_layout_files.push(memoryInfo);
             }
-            
-            const memoryInfo = {
-                name: fileData.name,
-                size: fileData.size,
-                startAddress: startAddress,
-                endAddress: endAddress,
-                color: getRandomColor(),
-                hasOverlap: false
-            };
-            
-            // 檢查是否有重疊
-            memoryInfo.hasOverlap = checkMemoryOverlap(memoryInfo);
-            
-            memory_layout_files.push(memoryInfo);
         }
         
         /**
@@ -623,6 +640,11 @@
             const displayStartAddress = 0x00000000;
             const displayEndAddress = Math.max(maxAddress, 0x100000); // 至少顯示到 1MB
             const totalMemorySize = displayEndAddress - displayStartAddress;
+            
+            // 調試資訊
+            console.log(`記憶體範圍: 0x${displayStartAddress.toString(16).toUpperCase()} - 0x${displayEndAddress.toString(16).toUpperCase()}`);
+            console.log(`總記憶體大小: ${totalMemorySize} bytes`);
+            console.log(`載入的檔案段數: ${memory_layout_files.length}`);
             
             // 創建記憶體背景容器
             const memoryContainer = document.createElement('div');
@@ -980,9 +1002,9 @@
         function parseHexFile(hexContent) {
             const lines = hexContent.split('\n');
             const memoryMap = new Map(); // 使用 Map 來儲存地址到資料的對應
+            const memorySegments = []; // 儲存記憶體段資訊
             let baseAddress = 0;
-            let startAddress = null;
-            let endAddress = null;
+            let currentSegment = null;
             
             for (const line of lines) {
                 const trimmedLine = line.trim();
@@ -998,16 +1020,27 @@
                 if (recordType === 0) { // 資料記錄
                     const fullAddress = baseAddress + address;
                     
-                    // 記錄起始和結束地址
-                    if (startAddress === null) {
-                        startAddress = fullAddress;
+                    // 檢查是否開始新的記憶體段
+                    if (currentSegment === null || fullAddress > currentSegment.endAddress + 1) {
+                        // 開始新的記憶體段
+                        if (currentSegment !== null) {
+                            memorySegments.push(currentSegment);
+                        }
+                        currentSegment = {
+                            startAddress: fullAddress,
+                            endAddress: fullAddress + dataLength - 1,
+                            data: []
+                        };
+                    } else {
+                        // 擴展現有記憶體段
+                        currentSegment.endAddress = fullAddress + dataLength - 1;
                     }
-                    endAddress = fullAddress + dataLength - 1;
                     
                     // 儲存資料到對應的地址
                     for (let i = 0; i < dataLength; i++) {
                         const byte = parseInt(trimmedLine.substr(9 + i * 2, 2), 16);
                         memoryMap.set(fullAddress + i, byte);
+                        currentSegment.data.push(byte);
                     }
                 } else if (recordType === 2) { // 擴展段地址記錄
                     baseAddress = parseInt(trimmedLine.substr(9, 4), 16) * 16;
@@ -1018,7 +1051,20 @@
                 }
             }
             
-            // 將 Map 轉換為連續的資料陣列
+            // 添加最後一個記憶體段
+            if (currentSegment !== null) {
+                memorySegments.push(currentSegment);
+            }
+            
+            // 計算整體的起始和結束地址
+            let startAddress = null;
+            let endAddress = null;
+            if (memorySegments.length > 0) {
+                startAddress = Math.min(...memorySegments.map(seg => seg.startAddress));
+                endAddress = Math.max(...memorySegments.map(seg => seg.endAddress));
+            }
+            
+            // 將 Map 轉換為連續的資料陣列（用於 Value 視圖）
             const data = [];
             if (startAddress !== null && endAddress !== null) {
                 for (let addr = startAddress; addr <= endAddress; addr++) {
@@ -1030,7 +1076,8 @@
                 data: new Uint8Array(data),
                 startAddress: startAddress || 0,
                 endAddress: endAddress || 0,
-                memoryMap: memoryMap
+                memoryMap: memoryMap,
+                memorySegments: memorySegments // 新增：記憶體段資訊
             };
         }
         
