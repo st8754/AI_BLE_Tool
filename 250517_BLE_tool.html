@@ -1894,10 +1894,14 @@
                 log('BLE 狀態正常，開始掃描...');
                 
                 // 使用設定的 UUID 服務
+                // 注意：optionalServices 只列出需要訪問的服務 UUID
+                // 只有在此列表中且後續調用 getPrimaryService() 的服務才會被連線
+                // 未列出的服務（如 SMP Profile 或其他服務）不會被連線
+                const targetServiceUuid = window.bleUuidSettings?.serviceUuid || '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
                 const options = {
                     acceptAllDevices: true,
                     optionalServices: [
-                        window.bleUuidSettings?.serviceUuid || '6e400001-b5a3-f393-e0a9-e50e24dcca9e'  // 使用設定的 UUID 或預設值
+                        targetServiceUuid  // 只包含需要連線的服務 UUID，不包含 SMP 或其他不需要的服務
                     ]
                 };
                 
@@ -1931,12 +1935,69 @@
             }
         });
         
+        // 清理 BLE 連線資源的函數
+        async function cleanupConnection() {
+            try {
+                // 停止通知並移除事件監聽器
+                if (txCharacteristic) {
+                    try {
+                        await txCharacteristic.stopNotifications();
+                        txCharacteristic.removeEventListener('characteristicvaluechanged', handleCharacteristicValueChanged);
+                    } catch (e) {
+                        // 忽略停止通知時的錯誤（可能已經停止）
+                    }
+                    txCharacteristic = null;
+                }
+                
+                // 清理特徵變數
+                rxCharacteristic = null;
+                
+                // 斷開 GATT 伺服器連線
+                if (gattServer && gattServer.connected) {
+                    try {
+                        await gattServer.disconnect();
+                    } catch (e) {
+                        // 忽略斷開連線時的錯誤
+                    }
+                }
+                gattServer = null;
+                
+                // 重置連線狀態
+                isConnected = false;
+                updateConnectionStatus();
+            } catch (error) {
+                log(`清理連線資源時發生錯誤: ${error.message}`);
+            }
+        }
+        
         // 修改連線函數
         async function connectToDevice(device) {
             try {
+                const timestamp = new Date().toLocaleTimeString();
+                
+                // 只在確實有舊連線時才清理（避免第一次連線時不必要的操作）
+                const hasExistingConnection = isConnected || (gattServer && gattServer.connected) || 
+                                             (device.gatt && device.gatt.connected);
+                
+                if (hasExistingConnection) {
+                    log(`[${timestamp}] [STATUS] 偵測到舊連線，正在清理...`);
+                    await cleanupConnection();
+                    // 等待一小段時間確保清理完成
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                }
+                
+                // 移除舊的事件監聽器（如果有的話，避免重複添加）
+                if (device) {
+                    try {
+                        device.removeEventListener('gattserverdisconnected', onDisconnected);
+                    } catch (e) {
+                        // 忽略移除事件監聽器時的錯誤
+                    }
+                }
+                
+                // 添加斷線事件監聽器
                 device.addEventListener('gattserverdisconnected', onDisconnected);
                 
-                const timestamp = new Date().toLocaleTimeString();
                 const statusText = `[${timestamp}] [STATUS] 正在連線到 BLE GATT 伺服器...\n` +
                     `[${timestamp}] [STATUS] 採用設定的 UUID:\n` +
                     `[${timestamp}] [STATUS] Service UUID: ${window.bleUuidSettings?.serviceUuid || '6e400001-b5a3-f393-e0a9-e50e24dcca9e'}\n` +
@@ -1946,6 +2007,7 @@
                 receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
                 log(statusText);
                 
+                // 連線到 GATT 伺服器
                 gattServer = await device.gatt.connect();
                 
                 const statusText2 = `[${timestamp}] [STATUS] 正在獲取服務...`;
@@ -1954,8 +2016,13 @@
                 log(statusText2);
                 
                 // 使用設定的 UUID 獲取服務
+                // 重要：只有調用 getPrimaryService() 的服務才會被實際連線
+                // 其他服務（如 SMP Profile）即使存在於裝置上也不會被連線
                 const serviceUuid = window.bleUuidSettings?.serviceUuid || '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
                 const service = await gattServer.getPrimaryService(serviceUuid);
+                
+                // 記錄已連線的服務（確認只連線了目標服務）
+                log(`[${timestamp}] [STATUS] 已連線服務: ${service.uuid}`);
                 
                 // 使用設定的 UUID 獲取特徵
                 const rxUuid = window.bleUuidSettings?.rxUuid || '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
@@ -2006,16 +2073,13 @@
                 receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
                 log(errorText);
                 
-                // 如果連接失敗，確保清理資源
-                if (gattServer && gattServer.connected) {
-                    try {
-                        await gattServer.disconnect();
-                    } catch (disconnectError) {
-                        log(`斷開連接時發生錯誤: ${disconnectError.message}`);
-                    }
+                // 連線失敗時，確保完全清理所有資源
+                await cleanupConnection();
+                
+                // 如果是 GATT Server 斷開的錯誤，記錄詳細資訊
+                if (error.message && error.message.includes('disconnected')) {
+                    log(`[${timestamp}] [STATUS] 偵測到 GATT Server 已斷開，已清理所有資源，可以重新嘗試連線`);
                 }
-                isConnected = false;
-                updateConnectionStatus();
             }
         }
         
@@ -2104,9 +2168,7 @@
         }
         
         // Handle disconnection
-        function onDisconnected() {
-            isConnected = false;
-            updateConnectionStatus();
+        async function onDisconnected() {
             const timestamp = new Date().toLocaleTimeString();
             const statusText = `[${timestamp}] [STATUS] 裝置已斷開連線`;
             receivedDataOutput.value += statusText + '\n';
@@ -2117,6 +2179,9 @@
             if (isCollectingData) {
                 stopDataCollection();
             }
+            
+            // 清理所有連線資源
+            await cleanupConnection();
         }
         
         // Update connection status UI
@@ -2156,10 +2221,23 @@
                 return;
             }
             try {
+                reconnectBtn.disabled = true;
+                reconnectBtn.textContent = '重連中...';
                 log('嘗試重新連線至先前的 BLE 裝置...');
+                
+                // 先清理舊連線（重連時一定需要清理）
+                await cleanupConnection();
+                
+                // 等待一小段時間確保清理完成（重連時需要）
+                await new Promise(resolve => setTimeout(resolve, 150));
+                
+                // 重新連線（connectToDevice 會檢查是否有舊連線，所以這裡不需要再檢查）
                 await connectToDevice(bluetoothDevice);
             } catch (error) {
                 log(`重連失敗: ${error.message || error}`);
+            } finally {
+                reconnectBtn.disabled = !bluetoothDevice || isConnected;
+                reconnectBtn.textContent = '重連';
             }
         });
         
@@ -3012,27 +3090,35 @@
 
         // 添加斷線按鈕的點擊事件處理程序
         disconnectBtn.addEventListener('click', async () => {
-            if (bluetoothDevice && bluetoothDevice.gatt.connected) {
-                try {
-                    const timestamp = new Date().toLocaleTimeString();
-                    const statusText = `[${timestamp}] [STATUS] 正在斷開 BLE 連線...`;
-                    receivedDataOutput.value += statusText + '\n';
-                    receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
-                    log(statusText);
-                    
-                    await bluetoothDevice.gatt.disconnect();
-                    
-                    const statusText2 = `[${timestamp}] [STATUS] 已成功斷開 BLE 連線`;
-                    receivedDataOutput.value += statusText2 + '\n';
-                    receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
-                    log(statusText2);
-                } catch (error) {
-                    const timestamp = new Date().toLocaleTimeString();
-                    const errorText = `[${timestamp}] [STATUS] 斷開連線時發生錯誤: ${error.message || error}`;
-                    receivedDataOutput.value += errorText + '\n';
-                    receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
-                    log(errorText);
+            try {
+                const timestamp = new Date().toLocaleTimeString();
+                const statusText = `[${timestamp}] [STATUS] 正在斷開 BLE 連線...`;
+                receivedDataOutput.value += statusText + '\n';
+                receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
+                log(statusText);
+                
+                // 使用清理函數確保完全斷開
+                await cleanupConnection();
+                
+                // 如果裝置還有連線，也嘗試斷開
+                if (bluetoothDevice && bluetoothDevice.gatt && bluetoothDevice.gatt.connected) {
+                    try {
+                        await bluetoothDevice.gatt.disconnect();
+                    } catch (e) {
+                        // 忽略錯誤，因為可能已經斷開
+                    }
                 }
+                
+                const statusText2 = `[${timestamp}] [STATUS] 已成功斷開 BLE 連線`;
+                receivedDataOutput.value += statusText2 + '\n';
+                receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
+                log(statusText2);
+            } catch (error) {
+                const timestamp = new Date().toLocaleTimeString();
+                const errorText = `[${timestamp}] [STATUS] 斷開連線時發生錯誤: ${error.message || error}`;
+                receivedDataOutput.value += errorText + '\n';
+                receivedDataOutput.scrollTop = receivedDataOutput.scrollHeight;
+                log(errorText);
             }
         });
 
